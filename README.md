@@ -23,6 +23,17 @@ Booster-CARE/
 └── third_party/                         run ./fetch_third_party.sh (official Booster model + SDK)
 ```
 
+## Simulation clips
+
+The official Booster T1 model in MuJoCo, seated, running the session script (left: the group's view, right: three-quarter view). Full run: [sim/renders/exercise_blocks.mp4](sim/renders/exercise_blocks.mp4).
+
+<table>
+<tr><td align="center"><img src="sim/renders/clips/1_mountain_breath.gif" width="380"><br><b>1. Seated Mountain + Breath Arm Sweep</b> · <a href="sim/renders/clips/1_mountain_breath.mp4">mp4</a></td><td align="center"><img src="sim/renders/clips/1b_neck_turns.gif" width="380"><br><b>1b. Neck turns</b> · <a href="sim/renders/clips/1b_neck_turns.mp4">mp4</a></td></tr>
+<tr><td align="center"><img src="sim/renders/clips/2_cat_cow.gif" width="380"><br><b>2. Seated Cat–Cow</b> · <a href="sim/renders/clips/2_cat_cow.mp4">mp4</a></td><td align="center"><img src="sim/renders/clips/3_twist.gif" width="380"><br><b>3. Gentle Seated Twist</b> · <a href="sim/renders/clips/3_twist.mp4">mp4</a></td></tr>
+<tr><td align="center"><img src="sim/renders/clips/4a_march.gif" width="380"><br><b>4a. Seated March</b> · <a href="sim/renders/clips/4a_march.mp4">mp4</a></td><td align="center"><img src="sim/renders/clips/4b_leg_extension.gif" width="380"><br><b>4b. Leg Extension</b> · <a href="sim/renders/clips/4b_leg_extension.mp4">mp4</a></td></tr>
+<tr><td align="center"><img src="sim/renders/clips/5_warrior2.gif" width="380"><br><b>5. Seated Warrior II</b> · <a href="sim/renders/clips/5_warrior2.mp4">mp4</a></td></tr>
+</table>
+
 ## Run the simulation
 
 ```bash
