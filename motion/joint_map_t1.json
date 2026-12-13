@@ -1,0 +1,236 @@
+{
+ "_comment": "Booster T1 23-DoF joint map. Names, limits and torque from the official booster_assets T1_23dof.urdf; SDK index order from booster_robotics_sdk JointIndex. CARE soft limits are the seated-session envelope (radians) enforced by the bridge, well inside hardware limits. Knee >= 0.9 and hip pitch in [-1.95,-1.35] keep the robot seated: the bridge refuses any target that could stand it up.",
+ "control_mode": "RobotMode.kCustom (seated: no walking controller). LowCmd cmd_type SERIAL so indices 15/16 and 21/22 are ankle pitch/roll. Upper body only in kWalking via UpperBodyCustomControl(true) is NOT used: the robot is seated.",
+ "joints": {
+  "aahead_yaw_joint": {
+   "sdk_index": 0,
+   "sdk_enum": "kHeadYaw",
+   "hw_min": -1.309,
+   "hw_max": 1.309,
+   "effort_nm": 7.0,
+   "care_min": -0.75,
+   "care_max": 0.75
+  },
+  "aahead_pitch_joint": {
+   "sdk_index": 1,
+   "sdk_enum": "kHeadPitch",
+   "hw_min": -0.35,
+   "hw_max": 0.96,
+   "effort_nm": 7.0,
+   "care_min": -0.35,
+   "care_max": 0.75
+  },
+  "left_shoulder_pitch_joint": {
+   "sdk_index": 2,
+   "sdk_enum": "kLeftShoulderPitch",
+   "hw_min": -3.276,
+   "hw_max": 1.196,
+   "effort_nm": 38.3,
+   "care_min": -2.9,
+   "care_max": 0.5
+  },
+  "left_shoulder_roll_joint": {
+   "sdk_index": 3,
+   "sdk_enum": "kLeftShoulderRoll",
+   "hw_min": -1.623,
+   "hw_max": 1.736,
+   "effort_nm": 38.3,
+   "care_min": -1.6,
+   "care_max": 0.1
+  },
+  "left_elbow_pitch_joint": {
+   "sdk_index": 4,
+   "sdk_enum": "kLeftElbowPitch",
+   "hw_min": -2.235,
+   "hw_max": 2.235,
+   "effort_nm": 38.3,
+   "care_min": -1.6,
+   "care_max": 1.6
+  },
+  "left_elbow_yaw_joint": {
+   "sdk_index": 5,
+   "sdk_enum": "kLeftElbowYaw",
+   "hw_min": -2.077,
+   "hw_max": 1.658,
+   "effort_nm": 38.3,
+   "care_min": -1.9,
+   "care_max": 0.1
+  },
+  "right_shoulder_pitch_joint": {
+   "sdk_index": 6,
+   "sdk_enum": "kRightShoulderPitch",
+   "hw_min": -3.276,
+   "hw_max": 1.196,
+   "effort_nm": 38.3,
+   "care_min": -2.9,
+   "care_max": 0.5
+  },
+  "right_shoulder_roll_joint": {
+   "sdk_index": 7,
+   "sdk_enum": "kRightShoulderRoll",
+   "hw_min": -1.736,
+   "hw_max": 1.623,
+   "effort_nm": 38.3,
+   "care_min": -0.1,
+   "care_max": 1.6
+  },
+  "right_elbow_pitch_joint": {
+   "sdk_index": 8,
+   "sdk_enum": "kRightElbowPitch",
+   "hw_min": -2.235,
+   "hw_max": 2.235,
+   "effort_nm": 38.3,
+   "care_min": -1.6,
+   "care_max": 1.6
+  },
+  "right_elbow_yaw_joint": {
+   "sdk_index": 9,
+   "sdk_enum": "kRightElbowYaw",
+   "hw_min": -1.658,
+   "hw_max": 2.077,
+   "effort_nm": 38.3,
+   "care_min": -0.1,
+   "care_max": 1.9
+  },
+  "waist_yaw_joint": {
+   "sdk_index": 10,
+   "sdk_enum": "kWaist",
+   "hw_min": -1.012,
+   "hw_max": 1.012,
+   "effort_nm": 68.0,
+   "care_min": -0.5,
+   "care_max": 0.5
+  },
+  "left_hip_pitch_joint": {
+   "sdk_index": 11,
+   "sdk_enum": "kLeftHipPitch",
+   "hw_min": -2.967,
+   "hw_max": 2.191,
+   "effort_nm": 98.8,
+   "care_min": -1.95,
+   "care_max": -1.35
+  },
+  "left_hip_roll_joint": {
+   "sdk_index": 12,
+   "sdk_enum": "kLeftHipRoll",
+   "hw_min": -0.363,
+   "hw_max": 1.536,
+   "effort_nm": 68.0,
+   "care_min": -0.05,
+   "care_max": 0.4
+  },
+  "left_hip_yaw_joint": {
+   "sdk_index": 13,
+   "sdk_enum": "kLeftHipYaw",
+   "hw_min": -1.076,
+   "hw_max": 1.062,
+   "effort_nm": 68.0,
+   "care_min": -0.1,
+   "care_max": 0.1
+  },
+  "left_knee_pitch_joint": {
+   "sdk_index": 14,
+   "sdk_enum": "kLeftKneePitch",
+   "hw_min": 0.0,
+   "hw_max": 2.145,
+   "effort_nm": 130.5,
+   "care_min": 0.9,
+   "care_max": 1.8
+  },
+  "left_ankle_pitch_joint": {
+   "sdk_index": 15,
+   "sdk_enum": "kCrankUpLeft (SERIAL: ankle pitch)",
+   "hw_min": -0.87,
+   "hw_max": 0.35,
+   "effort_nm": 73.1,
+   "care_min": -0.35,
+   "care_max": 0.2
+  },
+  "left_ankle_roll_joint": {
+   "sdk_index": 16,
+   "sdk_enum": "kCrankDownLeft (SERIAL: ankle roll)",
+   "hw_min": -0.44,
+   "hw_max": 0.44,
+   "effort_nm": 17.2,
+   "care_min": -0.1,
+   "care_max": 0.1
+  },
+  "right_hip_pitch_joint": {
+   "sdk_index": 17,
+   "sdk_enum": "kRightHipPitch",
+   "hw_min": -2.967,
+   "hw_max": 2.191,
+   "effort_nm": 98.8,
+   "care_min": -1.95,
+   "care_max": -1.35
+  },
+  "right_hip_roll_joint": {
+   "sdk_index": 18,
+   "sdk_enum": "kRightHipRoll",
+   "hw_min": -1.536,
+   "hw_max": 0.363,
+   "effort_nm": 68.0,
+   "care_min": -0.4,
+   "care_max": 0.05
+  },
+  "right_hip_yaw_joint": {
+   "sdk_index": 19,
+   "sdk_enum": "kRightHipYaw",
+   "hw_min": -1.076,
+   "hw_max": 1.062,
+   "effort_nm": 68.0,
+   "care_min": -0.1,
+   "care_max": 0.1
+  },
+  "right_knee_pitch_joint": {
+   "sdk_index": 20,
+   "sdk_enum": "kRightKneePitch",
+   "hw_min": 0.0,
+   "hw_max": 2.145,
+   "effort_nm": 130.5,
+   "care_min": 0.9,
+   "care_max": 1.8
+  },
+  "right_ankle_pitch_joint": {
+   "sdk_index": 21,
+   "sdk_enum": "kCrankUpRight (SERIAL: ankle pitch)",
+   "hw_min": -0.87,
+   "hw_max": 0.35,
+   "effort_nm": 73.1,
+   "care_min": -0.35,
+   "care_max": 0.2
+  },
+  "right_ankle_roll_joint": {
+   "sdk_index": 22,
+   "sdk_enum": "kCrankDownRight (SERIAL: ankle roll)",
+   "hw_min": -0.44,
+   "hw_max": 0.44,
+   "effort_nm": 17.2,
+   "care_min": -0.1,
+   "care_max": 0.1
+  }
+ },
+ "gains_seated": {
+  "head": [
+   15,
+   0.75
+  ],
+  "arm": [
+   60,
+   3.0
+  ],
+  "waist": [
+   220,
+   11
+  ],
+  "hip_knee": [
+   220,
+   11
+  ],
+  "ankle": [
+   80,
+   4
+  ],
+  "_note": "[kp,kd], validated in MuJoCo; official example uses 350/7.5 on legs while standing"
+ }
+}

@@ -1,0 +1,5 @@
+__pycache__/
+*.pyc
+third_party/
+sim/renders/settle_test.png
+sim/renders/video_frames.png

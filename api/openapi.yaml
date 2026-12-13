@@ -1,0 +1,236 @@
+openapi: 3.0.3
+info:
+  title: CARE Booster Bridge API
+  version: 0.1.0
+  description: |
+    Laptop-side bridge between the CARE session engine and a Booster T1 humanoid.
+    Speech, upper-body motion, session control and safety. All motion is speed-clamped and
+    soft-limited by the bridge (motion/joint_map_t1.json). Leg joints are never exposed.
+    Locomotion is refused while a session is running.
+servers:
+  - url: http://localhost:8080
+
+paths:
+  /health:
+    get:
+      summary: Bridge, robot and audio status (call before every session)
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  backend: { type: string, enum: [sim, booster] }
+                  connected: { type: boolean }
+                  robot_mode: { type: string, enum: [damping, prepare, walking, custom, unknown] }
+                  battery_pct: { type: number }
+                  session_ready: { type: boolean, description: "connected AND battery >= 40 AND mode in [prepare, walking]" }
+                  session_lock: { type: boolean }
+
+  /robot/mode:
+    post:
+      summary: Change robot mode. 'damping' requires confirm=true and is refused during a session.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [mode]
+              properties:
+                mode: { type: string, enum: [prepare, walking, damping] }
+                confirm: { type: boolean, default: false }
+      responses: { "200": { description: Mode changed }, "409": { description: Refused (session running / no confirm) } }
+
+  # ---------------- SPEECH ----------------
+  /speech/say:
+    post:
+      summary: Speak a line (TTS). Returns once audio is queued, or when finished if blocking=true.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [text]
+              properties:
+                text: { type: string }
+                output: { type: string, enum: [room, robot], default: room, description: "room = laptop speaker (default), robot = Booster onboard speaker" }
+                rate: { type: number, default: 0.9, description: "Speaking rate multiplier; 0.9 is the CARE default for older adults" }
+                blocking: { type: boolean, default: false }
+                motion: { $ref: "#/components/schemas/MotionCue" }
+      responses:
+        "200":
+          description: Queued / spoken
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  utterance_id: { type: string }
+                  est_duration_s: { type: number }
+  /speech/stop:
+    post:
+      summary: Cut current speech immediately
+      responses: { "200": { description: Stopped } }
+  /speech/listen:
+    post:
+      summary: Open a listening window with CARE rules; returns transcript when the window closes.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                min_s: { type: number, default: 10 }
+                silence_close_s: { type: number, default: 5 }
+                max_s: { type: number, default: 60 }
+      responses:
+        "200":
+          description: Window closed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  transcript: { type: string }
+                  closed_by: { type: string, enum: [silence, max_time, cue, stop] }
+                  discomfort_flags: { type: array, items: { type: string } }
+  /ws/transcript:
+    get:
+      summary: WebSocket stream of listen-only transcript events {t, text, is_echo, matched:[stop|discomfort|cue]}
+      responses: { "101": { description: Switching protocols } }
+
+  # ---------------- MOTION ----------------
+  /motion/poses:
+    get:
+      summary: List pose, sequence and gesture names from the pose library
+      responses: { "200": { description: Names } }
+  /motion/pose:
+    post:
+      summary: Move upper body to a named pose or explicit anatomical joint targets (degrees)
+      requestBody:
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PoseRequest" }
+      responses:
+        "200": { description: Trajectory started, returns actual duration after speed clamping }
+        "422": { description: Unknown pose or joint outside soft limits }
+  /motion/sequence:
+    post:
+      summary: Play a named sequence (e.g. breath_cycle)
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string }
+                repeat: { type: integer, default: 1, maximum: 4 }
+                speed_scale: { type: number, default: 1.0, minimum: 0.5, maximum: 1.0 }
+      responses: { "200": { description: Started } }
+  /motion/gesture:
+    post:
+      summary: Small social gesture (nod, listen_tilt, small_wave). Refused inside exercise blocks.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties: { name: { type: string } }
+      responses: { "200": { description: Started }, "409": { description: Gestures disabled in exercise block } }
+  /motion/state:
+    get:
+      summary: Current anatomical joint angles, active trajectory, and whether motion is idle
+      responses: { "200": { description: State } }
+
+  # ---------------- LOCOMOTION (locked during sessions) ----------------
+  /locomotion/move:
+    post:
+      summary: Velocity command for setup only (positioning the robot on its floor mark). 409 while session_lock.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                vx: { type: number, maximum: 0.2 }
+                vy: { type: number, maximum: 0.1 }
+                vyaw: { type: number, maximum: 0.3 }
+      responses: { "200": { description: OK }, "409": { description: Session running } }
+
+  # ---------------- SESSION ----------------
+  /session/start:
+    post:
+      summary: Load protocol JSON, lock locomotion, move to neutral_stand, wait for cue
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                protocol: { type: string, default: protocol/chair_yoga_session.json }
+                speed_scale: { type: number, default: 1.0 }
+      responses: { "200": { description: Session id } }
+  /session/cue:
+    post: { summary: "Facilitator cue: start (from wait_for_cue) or close the current listening window now", responses: { "200": { description: OK } } }
+  /session/skip:
+    post: { summary: "Skip current question; robot says only 'Let's continue.'", responses: { "200": { description: OK } } }
+  /session/pause:
+    post: { summary: Finish current line, hold pose, wait, responses: { "200": { description: OK } } }
+  /session/resume:
+    post: { summary: Resume after pause, responses: { "200": { description: OK } } }
+  /session/state:
+    get: { summary: "Section, step, robot pose, flags, elapsed time", responses: { "200": { description: State } } }
+  /session/record:
+    get: { summary: "Session record: captures, transcript, flags, motion log", responses: { "200": { description: Record JSON } } }
+
+  # ---------------- SAFETY ----------------
+  /safety/stop:
+    post:
+      summary: CARE soft stop. Cut speech, cancel trajectory, lower arms at <=20 deg/s to neutral, keep balance, speak stop line, end session.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason: { type: string, example: "spoken stop: 'booster stop'" }
+      responses: { "200": { description: Stopped safely } }
+  /safety/estop:
+    post:
+      summary: Emergency only. Switches robot to DAMPING (limp - robot may fall). Requires confirm=true.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [confirm]
+              properties: { confirm: { type: boolean } }
+      responses: { "200": { description: Damping engaged } }
+
+components:
+  schemas:
+    MotionCue:
+      type: object
+      description: Optional motion started together with a speech line
+      properties:
+        pose: { type: string }
+        sequence: { type: string }
+        gesture: { type: string }
+        duration_s: { type: number }
+        hold_s: { type: number, default: 0 }
+        sync: { type: string, enum: [with_speech, after_speech, immediate], default: immediate }
+    PoseRequest:
+      type: object
+      properties:
+        pose: { type: string, example: warrior_p_right }
+        joints:
+          type: object
+          additionalProperties: { type: number }
+          example: { head_yaw: 20, l_shoulder_abd: 60 }
+        duration_s: { type: number, default: 3.0, description: "Lengthened automatically if it would exceed joint velocity limits" }
+        mirror: { type: boolean, default: true }
+        blocking: { type: boolean, default: false }
