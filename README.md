@@ -10,7 +10,14 @@ Everything is checked in a physics simulation of the **official Booster model**
 
 ## Simulation clips (K1)
 
-<!-- gallery -->
+The official Booster K1 model in MuJoCo, seated, running the session script (left: the group's view, right: three-quarter view).
+
+<table>
+<tr><td align="center"><img src="sim/renders/clips_k1/1_mountain_breath.gif" width="380"><br><b>1. Seated Mountain + Breath Arm Sweep</b> · <a href="sim/renders/clips_k1/1_mountain_breath.mp4">mp4</a></td><td align="center"><img src="sim/renders/clips_k1/1b_neck_turns.gif" width="380"><br><b>1b. Neck turns</b> · <a href="sim/renders/clips_k1/1b_neck_turns.mp4">mp4</a></td></tr>
+<tr><td align="center"><img src="sim/renders/clips_k1/2_cat_cow.gif" width="380"><br><b>2. Seated Cat–Cow</b> · <a href="sim/renders/clips_k1/2_cat_cow.mp4">mp4</a></td><td align="center"><img src="sim/renders/clips_k1/3_twist.gif" width="380"><br><b>3. Seated Twist (hip-roll, no waist)</b> · <a href="sim/renders/clips_k1/3_twist.mp4">mp4</a></td></tr>
+<tr><td align="center"><img src="sim/renders/clips_k1/4a_march.gif" width="380"><br><b>4a. Seated March</b> · <a href="sim/renders/clips_k1/4a_march.mp4">mp4</a></td><td align="center"><img src="sim/renders/clips_k1/4b_leg_extension.gif" width="380"><br><b>4b. Leg Extension</b> · <a href="sim/renders/clips_k1/4b_leg_extension.mp4">mp4</a></td></tr>
+<tr><td align="center"><img src="sim/renders/clips_k1/5_warrior2.gif" width="380"><br><b>5. Seated Warrior II</b> · <a href="sim/renders/clips_k1/5_warrior2.mp4">mp4</a></td></tr>
+</table>
 
 T1 clips: [sim/renders/clips_t1](sim/renders/clips_t1) · full runs:
 [exercise_blocks_k1.mp4](sim/renders/exercise_blocks_k1.mp4) ·
@@ -35,13 +42,17 @@ fetch_third_party.sh                 downloads the official Booster models + C++
 ./fetch_third_party.sh
 pip install mujoco imageio imageio-ffmpeg pillow
 cd sim/mujoco
-python care_sim.py --viewer                          # K1, interactive 3D, full session
+python care_sim.py --viewer                          # K1, live viewer, full session (works on any GPU)
+python care_sim.py --mjviewer                        # native MuJoCo window (needs a working OpenGL window)
 python care_sim.py --viewer --section B4_legs        # jump to a block
 python care_sim.py --report                          # slide / tracking / torque report
 python care_sim.py --poses                           # contact sheet -> sim/renders/poses_k1.png
 python care_sim.py --robot t1 --viewer               # same session on the T1
 python make_clips.py --robot k1                      # re-render video + clips
 ```
+
+**Live viewer keys:** space pause · 1/2/3 camera · +/- speed · n next section · s simulate a spoken stop · q quit.
+The live viewer renders off-screen and shows frames in an OpenCV window. On some AMD switchable-graphics laptops the native GLFW viewer only shows a black window, so `--viewer` avoids it.
 
 How the physics works: the official `K1_22dof.xml` with a free-floating trunk on a chair with
 real contacts, and joint PD control clipped to the official torque limits. The K1 gains are the

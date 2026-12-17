@@ -378,10 +378,78 @@ def run_viewer(tl, t_start, speed):
             time.sleep(max(0.0, frame - (time.time() - f0)))
 
 
+def run_live(tl, t_start, speed):
+    """Live viewer that works on any GPU: offscreen MuJoCo render shown in an OpenCV window.
+
+    Keys: space pause | 1 group view, 2 side, 3 three-quarter | + / - speed | n next section
+          s spoken stop (arms home slowly) | q / Esc quit
+    """
+    import cv2
+    sim = Sim()
+    dt = sim.m.opt.timestep
+    for i in range(int(t_start / dt)):
+        sim.set_target(tl.target(i * dt))
+        sim.step()
+    W, H = 1280, 720
+    r = mujoco.Renderer(sim.m, H, W)
+    cams = ["group_view", "side_view", "three_quarter"]
+    cam, paused, stopped, t = 2, False, None, t_start
+    win = f"CARE chair yoga - Booster {ROBOT.upper()}"
+    cv2.namedWindow(win, cv2.WINDOW_NORMAL)
+    cv2.resizeWindow(win, W, H)
+    last = time.time()
+    frames = 0
+    while t < tl.total:
+        now = time.time()
+        frames += 1
+        if not paused:
+            sim_dt = min(now - last, 0.1) * speed
+            for _ in range(int(sim_dt / dt)):
+                q = tl.target(t) if stopped is None else stopped
+                sim.set_target(q)
+                sim.step()
+                t += dt
+        last = now
+        r.update_scene(sim.d, camera=cams[cam])
+        img = cv2.cvtColor(r.render(), cv2.COLOR_RGB2BGR)
+        sec = tl.section_at(t)[1]
+        cap = "STOPPED: arms home, robot stays seated" if stopped is not None else tl.caption(t)
+        cv2.rectangle(img, (0, 0), (W, 70), (20, 20, 20), -1)
+        cv2.putText(img, f"{int(t//60)}:{int(t%60):02d}  {sec}   [{speed:g}x{' PAUSED' if paused else ''}]",
+                    (14, 28), cv2.FONT_HERSHEY_SIMPLEX, 0.75, (120, 200, 255), 2, cv2.LINE_AA)
+        cv2.putText(img, cap[:110], (14, 58), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (240, 240, 240), 1, cv2.LINE_AA)
+        cv2.putText(img, "space pause  1/2/3 camera  +/- speed  n next  s stop  q quit", (14, H - 14),
+                    cv2.FONT_HERSHEY_SIMPLEX, 0.5, (170, 170, 170), 1, cv2.LINE_AA)
+        cv2.imshow(win, img)
+        k = cv2.waitKey(max(1, int(1000 / 30 - (time.time() - now) * 1000))) & 0xFF
+        closed = frames > 30 and cv2.getWindowProperty(win, cv2.WND_PROP_VISIBLE) < 1
+        if k in (ord("q"), 27) or closed:
+            break
+        if k == ord(" "):
+            paused = not paused
+        elif k in (ord("1"), ord("2"), ord("3")):
+            cam = k - ord("1")
+        elif k in (ord("+"), ord("=")):
+            speed = min(speed * 2, 8)
+        elif k == ord("-"):
+            speed = max(speed / 2, 0.25)
+        elif k == ord("s") and stopped is None:
+            stopped = dict(BASE)
+        elif k == ord("n"):
+            nxt = [s[2] for s in tl.secs if s[2] > t + 0.5]
+            if nxt:
+                for i in range(int((nxt[0] - t) / dt)):
+                    sim.set_target(tl.target(t))
+                    sim.step()
+                    t += dt
+    cv2.destroyAllWindows()
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--robot", choices=sorted(scene.ROBOTS), default="k1")
-    ap.add_argument("--viewer", action="store_true")
+    ap.add_argument("--viewer", action="store_true", help="live OpenCV viewer (works on any GPU)")
+    ap.add_argument("--mjviewer", action="store_true", help="native MuJoCo GLFW viewer")
     ap.add_argument("--video")
     ap.add_argument("--poses", action="store_true")
     ap.add_argument("--report", action="store_true")
@@ -409,7 +477,10 @@ def main():
         render_video(tl, a.video, t_start, t_end)
     else:
         print("sections:", ", ".join(f"{s[0]}@{int(s[2]//60)}:{int(s[2]%60):02d}" for s in tl.secs))
-        run_viewer(tl, t_start, a.speed)
+        if a.mjviewer:
+            run_viewer(tl, t_start, a.speed)
+        else:
+            run_live(tl, t_start, a.speed)
 
 
 if __name__ == "__main__":
