@@ -1,0 +1,229 @@
+{
+ "_comment": "SEATED Booster K1 poses in radians, official joint names from booster_assets/robots/K1/K1_22dof.xml (boosteros SDK names via motion/joint_map_k1.json). K1 has NO waist: the twist turns the trunk over the thighs with both hip_roll joints (thighs horizontal -> roll axis vertical). Pose names use the PARTICIPANT's side; the robot mirrors. Each pose is applied on top of seated_tall. K1 keeps its hands on its thighs in the leg block: its shorter arms hook under the seat edge when 'holding the chair' (found in simulation).",
+ "robot": "Booster K1 (22 DoF)",
+ "poses": {
+  "seated_tall": {
+   "aahead_yaw_joint": 0,
+   "aahead_pitch_joint": 0,
+   "left_hip_pitch_joint": -1.57,
+   "left_hip_roll_joint": 0,
+   "left_hip_yaw_joint": 0,
+   "left_knee_pitch_joint": 1.57,
+   "left_ankle_pitch_joint": 0,
+   "left_ankle_roll_joint": 0,
+   "right_hip_pitch_joint": -1.57,
+   "right_hip_roll_joint": 0,
+   "right_hip_yaw_joint": 0,
+   "right_knee_pitch_joint": 1.57,
+   "right_ankle_pitch_joint": 0,
+   "right_ankle_roll_joint": 0,
+   "aaleft_shoulder_pitch_joint": -0.35,
+   "left_shoulder_roll_joint": -1.42,
+   "left_elbow_pitch_joint": 0,
+   "left_elbow_yaw_joint": -1.15,
+   "aaright_shoulder_pitch_joint": -0.35,
+   "right_shoulder_roll_joint": 1.42,
+   "right_elbow_pitch_joint": 0,
+   "right_elbow_yaw_joint": 1.15
+  },
+  "hands_on_thighs": {},
+  "listen": {
+   "aahead_pitch_joint": 0.15
+  },
+  "open_palms": {
+   "aahead_pitch_joint": 0.05,
+   "aaleft_shoulder_pitch_joint": -0.8,
+   "left_shoulder_roll_joint": -1.05,
+   "left_elbow_yaw_joint": -0.7,
+   "aaright_shoulder_pitch_joint": -0.8,
+   "right_shoulder_roll_joint": 1.05,
+   "right_elbow_yaw_joint": 0.7
+  },
+  "arms_overhead": {
+   "aahead_pitch_joint": -0.2,
+   "aaleft_shoulder_pitch_joint": -2.75,
+   "left_shoulder_roll_joint": -1.3,
+   "left_elbow_yaw_joint": -0.15,
+   "aaright_shoulder_pitch_joint": -2.75,
+   "right_shoulder_roll_joint": 1.3,
+   "right_elbow_yaw_joint": 0.15
+  },
+  "neck_p_right": {
+   "aahead_yaw_joint": 0.6
+  },
+  "neck_p_left": {
+   "aahead_yaw_joint": -0.6
+  },
+  "neck_center": {
+   "aahead_yaw_joint": 0,
+   "aahead_pitch_joint": 0
+  },
+  "cow": {
+   "aahead_pitch_joint": -0.3,
+   "left_hip_pitch_joint": -1.75,
+   "right_hip_pitch_joint": -1.75,
+   "aaleft_shoulder_pitch_joint": -0.55,
+   "left_shoulder_roll_joint": -1.35,
+   "left_elbow_yaw_joint": -0.5,
+   "aaright_shoulder_pitch_joint": -0.55,
+   "right_shoulder_roll_joint": 1.35,
+   "right_elbow_yaw_joint": 0.5
+  },
+  "cat": {
+   "aahead_pitch_joint": 0.7,
+   "left_hip_pitch_joint": -1.45,
+   "right_hip_pitch_joint": -1.45,
+   "aaleft_shoulder_pitch_joint": -0.8,
+   "left_shoulder_roll_joint": -1.6,
+   "left_elbow_yaw_joint": -0.8,
+   "aaright_shoulder_pitch_joint": -0.8,
+   "right_shoulder_roll_joint": 1.6,
+   "right_elbow_yaw_joint": 0.8,
+   "left_elbow_pitch_joint": 0.4,
+   "right_elbow_pitch_joint": 0.4
+  },
+  "twist_p_right": {
+   "aahead_yaw_joint": 0.35,
+   "aaright_shoulder_pitch_joint": -0.75,
+   "right_shoulder_roll_joint": 1.15,
+   "right_elbow_yaw_joint": 1.35,
+   "aaleft_shoulder_pitch_joint": 0.15,
+   "left_shoulder_roll_joint": -1.25,
+   "left_elbow_yaw_joint": -0.5,
+   "left_hip_roll_joint": -0.3,
+   "right_hip_roll_joint": -0.3
+  },
+  "twist_p_left": {
+   "aahead_yaw_joint": -0.35,
+   "aaleft_shoulder_pitch_joint": -0.75,
+   "left_shoulder_roll_joint": -1.15,
+   "left_elbow_yaw_joint": -1.35,
+   "aaright_shoulder_pitch_joint": 0.15,
+   "right_shoulder_roll_joint": 1.25,
+   "right_elbow_yaw_joint": 0.5,
+   "left_hip_roll_joint": 0.3,
+   "right_hip_roll_joint": 0.3
+  },
+  "hold_seat": {},
+  "march_p_right": {
+   "left_hip_pitch_joint": -1.72,
+   "left_knee_pitch_joint": 1.65
+  },
+  "march_p_left": {
+   "right_hip_pitch_joint": -1.72,
+   "right_knee_pitch_joint": 1.65
+  },
+  "extend_p_right": {
+   "left_knee_pitch_joint": 1.0,
+   "left_ankle_pitch_joint": -0.25,
+   "left_hip_pitch_joint": -1.57
+  },
+  "extend_p_left": {
+   "right_knee_pitch_joint": 1.0,
+   "right_ankle_pitch_joint": -0.25,
+   "right_hip_pitch_joint": -1.57
+  },
+  "warrior_arms": {
+   "aaleft_shoulder_pitch_joint": 0,
+   "left_shoulder_roll_joint": -0.05,
+   "left_elbow_yaw_joint": 0,
+   "aaright_shoulder_pitch_joint": 0,
+   "right_shoulder_roll_joint": 0.05,
+   "right_elbow_yaw_joint": 0
+  },
+  "warrior_p_right": {
+   "left_hip_roll_joint": 0.35,
+   "aahead_yaw_joint": 0.7,
+   "aaleft_shoulder_pitch_joint": 0,
+   "left_shoulder_roll_joint": -0.05,
+   "left_elbow_yaw_joint": 0,
+   "aaright_shoulder_pitch_joint": 0,
+   "right_shoulder_roll_joint": 0.05,
+   "right_elbow_yaw_joint": 0
+  },
+  "warrior_p_left": {
+   "right_hip_roll_joint": -0.35,
+   "aahead_yaw_joint": -0.7,
+   "aaleft_shoulder_pitch_joint": 0,
+   "left_shoulder_roll_joint": -0.05,
+   "left_elbow_yaw_joint": 0,
+   "aaright_shoulder_pitch_joint": 0,
+   "right_shoulder_roll_joint": 0.05,
+   "right_elbow_yaw_joint": 0
+  },
+  "rest_eyes_down": {
+   "aahead_pitch_joint": 0.4
+  },
+  "namaste_bow": {
+   "aahead_pitch_joint": 0.35,
+   "left_hip_pitch_joint": -1.68,
+   "right_hip_pitch_joint": -1.68,
+   "aaleft_shoulder_pitch_joint": -0.4,
+   "left_shoulder_roll_joint": -1.4,
+   "left_elbow_pitch_joint": 0.8,
+   "left_elbow_yaw_joint": -1.7,
+   "aaright_shoulder_pitch_joint": -0.4,
+   "right_shoulder_roll_joint": 1.4,
+   "right_elbow_pitch_joint": 0.8,
+   "right_elbow_yaw_joint": 1.7
+  }
+ },
+ "gestures": {
+  "nod": {
+   "steps": [
+    {
+     "pose": {
+      "aahead_pitch_joint": 0.25
+     },
+     "duration_s": 0.6
+    },
+    {
+     "pose": {
+      "aahead_pitch_joint": 0
+     },
+     "duration_s": 0.6
+    }
+   ]
+  },
+  "small_wave": {
+   "steps": [
+    {
+     "pose": {
+      "aaright_shoulder_pitch_joint": -0.3,
+      "right_shoulder_roll_joint": 0.2,
+      "right_elbow_yaw_joint": 1.4
+     },
+     "duration_s": 1.5
+    },
+    {
+     "pose": {
+      "aaright_shoulder_pitch_joint": -0.3,
+      "right_shoulder_roll_joint": 0.2,
+      "right_elbow_yaw_joint": 1.0
+     },
+     "duration_s": 0.5
+    },
+    {
+     "pose": {
+      "aaright_shoulder_pitch_joint": -0.3,
+      "right_shoulder_roll_joint": 0.2,
+      "right_elbow_yaw_joint": 1.4
+     },
+     "duration_s": 0.5
+    },
+    {
+     "pose": "seated_tall",
+     "duration_s": 2.0
+    }
+   ]
+  }
+ },
+ "care_velocity_limits_rad_s": {
+  "aahead": 0.35,
+  "shoulder": 0.55,
+  "elbow": 0.6,
+  "hip": 0.3,
+  "knee": 0.5,
+  "ankle": 0.5
+ }
+}

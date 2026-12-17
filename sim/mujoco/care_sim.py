@@ -25,7 +25,8 @@ import numpy as np
 import scene
 
 ROOT = Path(__file__).resolve().parents[2]
-LIB = json.loads((ROOT / "motion/pose_library_t1_seated.json").read_text())
+ROBOT = "k1"
+LIB = json.loads((ROOT / scene.ROBOTS[ROBOT]["pose_lib"]).read_text())
 PROTO = json.loads((ROOT / "protocol/chair_yoga_session.json").read_text())
 BASE = LIB["poses"]["seated_tall"]
 VCAP = LIB["care_velocity_limits_rad_s"]
@@ -39,9 +40,51 @@ def vcap(name):
     return 0.4
 
 
+# K1: role gains from the official boosteros joint_control_example.py (full-body custom mode).
+_K1_GAINS = (("head_yaw", 40, 2), ("head_pitch", 40, 2), ("shoulder_pitch", 20, 1.5), ("shoulder_roll", 30, 2),
+             ("elbow_pitch", 10, 0.5), ("elbow_yaw", 10, 0.5), ("hip_pitch", 250, 15), ("hip_roll", 250, 15),
+             ("hip_yaw", 150, 8), ("knee_pitch", 250, 12), ("ankle_pitch", 120, 8), ("ankle_roll", 120, 8))
+
+
+def joint_gains(n):
+    if ROBOT == "k1":
+        base = n.removesuffix("_joint")
+        for suffix, p, d in _K1_GAINS:
+            if base.endswith(suffix):
+                return float(p), float(d)
+        raise ValueError(n)
+    if any(s in n for s in ("hip", "knee", "waist")):
+        return 220.0, 11.0
+    if "ankle" in n:
+        return 80.0, 4.0
+    if "aahead" in n:
+        return 15.0, 0.75
+    return 60.0, 3.0
+
+
+def use_robot(robot):
+    """Switch every global to the given robot's pose library."""
+    global ROBOT, LIB, BASE, VCAP
+    ROBOT = robot
+    LIB = json.loads((ROOT / scene.ROBOTS[robot]["pose_lib"]).read_text())
+    BASE = LIB["poses"]["seated_tall"]
+    VCAP = LIB["care_velocity_limits_rad_s"]
+
+
+_K1_NAMES = {"left_shoulder_pitch_joint": "aaleft_shoulder_pitch_joint",
+             "right_shoulder_pitch_joint": "aaright_shoulder_pitch_joint"}
+
+
+def _adapt(p: dict) -> dict:
+    """Inline joint dicts in the protocol use T1 names; translate for K1 (no waist)."""
+    if ROBOT != "k1":
+        return p
+    return {_K1_NAMES.get(k, k): v for k, v in p.items() if k != "waist_yaw_joint"}
+
+
 def full_pose(p):
     q = dict(BASE)
-    q.update(LIB["poses"][p] if isinstance(p, str) else p)
+    q.update(LIB["poses"][p] if isinstance(p, str) else _adapt(p))
     return q
 
 
@@ -155,25 +198,20 @@ class Timeline:
 # ------------------------------------------------------------------ physics
 class Sim:
     def __init__(self):
-        self.m = scene.build()
+        self.m = scene.build(ROBOT)
         self.d = scene.seated_initial_qpos(self.m, BASE)
         m = self.m
         self.names = [m.actuator(i).name for i in range(m.nu)]
         self.qadr = np.array([m.joint(n).qposadr[0] for n in self.names])
         self.dadr = np.array([m.joint(n).dofadr[0] for n in self.names])
         self.fr = m.actuator_forcerange.copy()
-        kp = []
+        kp, kd = [], []
         for n in self.names:
-            if any(s in n for s in ("hip", "knee", "waist")):
-                kp.append(220)
-            elif "ankle" in n:
-                kp.append(80)
-            elif "aahead" in n:
-                kp.append(15)
-            else:
-                kp.append(60)
+            p, dd = joint_gains(n)
+            kp.append(p)
+            kd.append(dd)
         self.kp = np.array(kp, float)
-        self.kd = self.kp * 0.05
+        self.kd = np.array(kd, float)
         self.max_tau_frac = np.zeros(m.nu)
         self.settle()
 
@@ -337,6 +375,7 @@ def run_viewer(tl, t_start, speed):
 
 def main():
     ap = argparse.ArgumentParser()
+    ap.add_argument("--robot", choices=sorted(scene.ROBOTS), default="k1")
     ap.add_argument("--viewer", action="store_true")
     ap.add_argument("--video")
     ap.add_argument("--poses", action="store_true")
@@ -346,6 +385,7 @@ def main():
     ap.add_argument("--speed", type=float, default=1.0)
     ap.add_argument("--listen", type=float, default=6.0, help="simulated listening window (s)")
     a = ap.parse_args()
+    use_robot(a.robot)
     tl = Timeline(PROTO, a.listen)
     t_start, t_end = 0.0, tl.total
     if a.section:
@@ -357,7 +397,7 @@ def main():
         if a.only and i + 1 < len(ids):
             t_end = tl.secs[i + 1][2]
     if a.poses:
-        render_poses(str(ROOT / "sim/renders/poses.png"))
+        render_poses(str(ROOT / f"sim/renders/poses_{a.robot}.png"))
     elif a.report:
         run_report(tl)
     elif a.video:

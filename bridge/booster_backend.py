@@ -1,39 +1,29 @@
-"""Robot backends for the CARE bridge (seated Booster T1).
+"""Robot backends for the CARE bridge (seated Booster K1 by default; T1 supported).
 
-SimBackend     - no hardware; stores joint targets. Pair with sim/mujoco/care_sim.py for physics.
-BoosterBackend - Booster T1 via the Python binding of the Booster Robotics SDK.
+SimBackend  - no hardware; stores joint targets and light colours. Use sim/mujoco/care_sim.py for physics.
+K1Backend   - Booster K1 through the official Python SDK `boosteros` (pip install boosteros,
+              Python >= 3.10, firmware >= 1.7). Every call below exists in boosteros 1.3.1:
+                BoosterRobot/K1(), set_mode('damping'|'prepare'|'walk'|'custom'), list_joints(),
+                get_joint_states(), set_joints([JointCommand(name, position, kp=, kd=)]),
+                get_battery(), get_fall_down_state(), get_imu(), play_sound(AudioData),
+                brain.Speech(robot).synthesize(text, speed=), K1.light_manager.set_color().
+T1Backend   - Booster T1 through the C++-mirrored binding (see joint_map_t1.json); unverified.
 
-Grounded in third_party/booster_robotics_sdk (C++ headers + example/low_level/b1_low_sdk_example.cpp):
-  * JointIndex order 0..22 (head, L arm, R arm, waist, L leg, R leg)
-  * RobotMode: kDamping=0 (robot goes limp), kPrepare=1, kWalking=2, kCustom=3
-  * Low-level commands on topic kTopicJointCtrl, LowCmd with 23 MotorCmd {q, dq, tau, kp, kd}
-  * AI client: StartTts / SendTtsText / StopTts (robot speaker)
-That SDK release is C++ only. The Python names below (module booster_robotics_sdk_python) follow
-the C++ API one-to-one and are marked VERIFY: check them against the binding installed on the robot.
-
-SEATED CONTROL: CARE puts the robot in kCustom while it is already seated (staff seat it in
-damping, then switch to custom with the seated pose as the first command). The bridge streams
-the whole 23-joint seated pose at 50 Hz with the MuJoCo-validated gains below.
+SEATED CONTROL: staff seat the robot while it is in DAMP. connect() sends seated_tall BEFORE
+switching to custom mode (boosteros allows sending the target first), so the motors engage
+at the pose the robot is already in. Booster's guide says to use a hoist for CUSTOM-mode or
+low-level joint code: do the first custom-mode bring-up with the robot seated AND on the hoist.
 """
 from __future__ import annotations
 
 import json
+import os
 import threading
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-JMAP = json.loads((ROOT / "motion/joint_map_t1.json").read_text())["joints"]
-ORDER = sorted(JMAP, key=lambda n: JMAP[n]["sdk_index"])
-
-
-def gains(name):
-    if "aahead" in name:
-        return 15.0, 0.75
-    if "ankle" in name:
-        return 80.0, 4.0
-    if any(s in name for s in ("hip", "knee", "waist")):
-        return 220.0, 11.0
-    return 60.0, 3.0
+ROBOT = os.getenv("CARE_ROBOT", "k1").lower()
+JMAP = json.loads((ROOT / f"motion/joint_map_{ROBOT}.json").read_text())["joints"]
 
 
 class SimBackend:
@@ -43,6 +33,7 @@ class SimBackend:
         self.mode = "custom"
         self.connected = True
         self._q: dict[str, float] = {}
+        self.light = None
 
     def connect(self):
         return True
@@ -53,80 +44,110 @@ class SimBackend:
     def battery_pct(self) -> float:
         return 100.0
 
+    def fallen(self) -> bool:
+        return False
+
     def send_upper_body(self, targets_rad: dict[str, float]):
-        """Full seated pose keyed by official T1 joint names (radians)."""
+        """Full seated pose keyed by official MJCF joint names (radians)."""
         self._q.update(targets_rad)
 
     def read_upper_body(self) -> dict[str, float]:
         return dict(self._q)
 
+    def set_light(self, rgb):
+        self.light = tuple(rgb)
+
     def move(self, vx, vy, vyaw):
         raise RuntimeError("locomotion disabled while seated")
 
-    def say_on_robot(self, text: str):
+    def say_on_robot(self, text: str, speed: float = 0.9):
         print(f"[sim robot speaker] {text}")
 
 
-class BoosterBackend:
-    name = "booster"
+class K1Backend:
+    name = "booster-k1"
 
-    def __init__(self, robot_ip: str = "192.168.10.102", net_iface: str | None = None):
-        self.robot_ip = robot_ip
-        self.net_iface = net_iface
+    def __init__(self, virtual_robot_name: str = ""):
+        self.virtual = virtual_robot_name     # Booster Studio simulation target, if any
         self.connected = False
         self.mode = "unknown"
         self._lock = threading.Lock()
         self._last: dict[str, float] = {}
+        self._light_on = False
 
-    def connect(self):
-        import booster_robotics_sdk_python as sdk  # VERIFY module name
-        self.sdk = sdk
-        sdk.ChannelFactory.Instance().Init(0, self.net_iface or self.robot_ip)
-        self.loco = sdk.B1LocoClient()
-        self.loco.Init()
-        self.low_pub = sdk.B1LowCmdPublisher()  # VERIFY: publisher on kTopicJointCtrl
-        self.low_pub.InitChannel()
+    def connect(self, seated_pose: dict[str, float] | None = None):
+        from boosteros.robots.booster import K1
+        from boosteros.types import JointCommand
+        from boosteros import brain
+        self._JointCommand = JointCommand
+        self.robot = K1(virtual_robot_name=self.virtual) if self.virtual else K1()
+        names = [j.name for j in self.robot.list_joints()]
+        expected = sorted(JMAP, key=lambda n: JMAP[n]["sdk_index"])
+        if [JMAP[n]["sdk_name"] for n in expected] != names:
+            raise RuntimeError(f"robot joint order differs from joint_map_k1.json: {names}")
+        self.speech = brain.Speech(self.robot)
+        self.mode = self.robot.get_mode()
         self.connected = True
+        if seated_pose:
+            self.send_upper_body(seated_pose)   # target first, then enter custom mode
+            self.set_mode("custom")
         return True
 
     def set_mode(self, mode: str):
-        m = {"damping": self.sdk.RobotMode.kDamping, "prepare": self.sdk.RobotMode.kPrepare,
-             "custom": self.sdk.RobotMode.kCustom}[mode]
-        self.loco.ChangeMode(m)
+        self.robot.set_mode(mode)               # blocks until confirmed (5 s timeout)
         self.mode = mode
 
     def battery_pct(self) -> float:
-        return float("nan")  # VERIFY: see example/low_level/battery_state_subscriber.cpp
+        try:
+            b = self.robot.get_battery()
+            return float(getattr(b, "soc", getattr(b, "percentage", float("nan"))))
+        except Exception:  # noqa: BLE001
+            return float("nan")
+
+    def fallen(self) -> bool:
+        try:
+            s = self.robot.get_fall_down_state()
+            return bool(getattr(s, "is_fall_down", getattr(s, "fall_down", False)))
+        except Exception:  # noqa: BLE001
+            return False
 
     def send_upper_body(self, targets_rad: dict[str, float]):
-        """Stream the FULL 23-joint seated command (name kept for API compatibility)."""
-        sdk = self.sdk
+        """Stream the FULL 22-joint seated command (name kept for API compatibility)."""
         with self._lock:
             self._last.update(targets_rad)
-            cmd = sdk.LowCmd()
-            cmd.cmd_type = sdk.LowCmdType.SERIAL  # VERIFY: SERIAL => idx 15/16, 21/22 are ankle pitch/roll
-            motors = []
-            for n in ORDER:
-                mc = sdk.MotorCmd()
-                kp, kd = gains(n)
-                mc.q = self._last.get(n, 0.0)
-                mc.dq, mc.tau, mc.kp, mc.kd = 0.0, 0.0, kp, kd
-                motors.append(mc)
-            cmd.motor_cmd = motors
-            self.low_pub.Write(cmd)
+            cmds = [self._JointCommand(name=JMAP[n]["sdk_name"], position=float(self._last.get(n, 0.0)),
+                                       kp=float(JMAP[n]["kp"]), kd=float(JMAP[n]["kd"]))
+                    for n in sorted(JMAP, key=lambda n: JMAP[n]["sdk_index"])]
+            self.robot.set_joints(cmds)
 
     def read_upper_body(self) -> dict[str, float]:
         return dict(self._last)
 
+    def set_light(self, rgb):
+        lm = self.robot.light_manager
+        if not self._light_on:
+            lm.enable_custom_control()
+            self._light_on = True
+        lm.set_color(tuple(int(c) for c in rgb))
+
+    def release_light(self):
+        if self._light_on:
+            self.robot.light_manager.disable_custom_control()
+            self._light_on = False
+
     def move(self, vx, vy, vyaw):
         raise RuntimeError("locomotion disabled while seated")
 
-    def say_on_robot(self, text: str):
-        try:
-            if not getattr(self, "ai", None):
-                self.ai = self.sdk.AiClient()  # VERIFY
-                self.ai.Init()
-                self.ai.StartTts(self.sdk.LuiTtsConfig("default"))
-            self.ai.SendTtsText(self.sdk.LuiTtsParameter(text))
-        except Exception as e:  # noqa: BLE001
-            print("[booster] onboard TTS unavailable:", e)
+    def say_on_robot(self, text: str, speed: float = 0.9):
+        """On-robot TTS: boosteros Speech.synthesize -> play_sound (blocks until played)."""
+        audio = self.speech.synthesize(text, speed=speed).result()
+        self.robot.play_sound(audio).wait(timeout=audio.duration.seconds + 10)
+
+
+def make_backend():
+    kind = os.getenv("CARE_BACKEND", "sim")
+    if kind == "sim":
+        return SimBackend()
+    if ROBOT == "k1":
+        return K1Backend(os.getenv("CARE_VIRTUAL_ROBOT", ""))
+    raise RuntimeError("Real-robot backend implemented for K1 only; T1 uses the C++ SDK (see README)")

@@ -1,0 +1,250 @@
+{
+ "_comment": "Booster K1 22-DoF joint map. Names/limits/torque from official booster_assets K1_22dof.urdf; SDK names and order from boosteros (robots/booster/_motion/joints.py: T1 list minus Waist); kp/kd from boosteros examples/booster/joint_control_example.py, validated seated in MuJoCo. care_min/max = seated-session envelope enforced by the bridge (knee >= 0.9, hip pitch in [-1.95,-1.35] keep it seated).",
+ "robot": "K1",
+ "sdk": "pip install boosteros (Python >= 3.10, firmware >= 1.7)",
+ "control": "BoosterRobot.set_mode('custom') + set_joints([JointCommand(name, position, kp=, kd=)]) with all 22 joints",
+ "joints": {
+  "aahead_yaw_joint": {
+   "sdk_name": "AAHead_Yaw",
+   "sdk_index": 0,
+   "hw_min": -1.012,
+   "hw_max": 1.012,
+   "effort_nm": 6.0,
+   "care_min": -0.75,
+   "care_max": 0.75,
+   "kp": 40,
+   "kd": 2
+  },
+  "aahead_pitch_joint": {
+   "sdk_name": "Head_Pitch",
+   "sdk_index": 1,
+   "hw_min": -0.314,
+   "hw_max": 0.794,
+   "effort_nm": 6.0,
+   "care_min": -0.314,
+   "care_max": 0.75,
+   "kp": 40,
+   "kd": 2
+  },
+  "aaleft_shoulder_pitch_joint": {
+   "sdk_name": "ALeft_Shoulder_Pitch",
+   "sdk_index": 2,
+   "hw_min": -2.932,
+   "hw_max": 1.196,
+   "effort_nm": 14.0,
+   "care_min": -2.9,
+   "care_max": 0.5,
+   "kp": 20,
+   "kd": 1.5
+  },
+  "left_shoulder_roll_joint": {
+   "sdk_name": "Left_Shoulder_Roll",
+   "sdk_index": 3,
+   "hw_min": -1.642,
+   "hw_max": 1.629,
+   "effort_nm": 14.0,
+   "care_min": -1.6,
+   "care_max": 0.1,
+   "kp": 30,
+   "kd": 2
+  },
+  "left_elbow_pitch_joint": {
+   "sdk_name": "Left_Elbow_Pitch",
+   "sdk_index": 4,
+   "hw_min": -1.885,
+   "hw_max": 1.885,
+   "effort_nm": 14.0,
+   "care_min": -1.6,
+   "care_max": 1.6,
+   "kp": 10,
+   "kd": 0.5
+  },
+  "left_elbow_yaw_joint": {
+   "sdk_name": "Left_Elbow_Yaw",
+   "sdk_index": 5,
+   "hw_min": -2.242,
+   "hw_max": 0.816,
+   "effort_nm": 14.0,
+   "care_min": -1.9,
+   "care_max": 0.1,
+   "kp": 10,
+   "kd": 0.5
+  },
+  "aaright_shoulder_pitch_joint": {
+   "sdk_name": "ARight_Shoulder_Pitch",
+   "sdk_index": 6,
+   "hw_min": -2.932,
+   "hw_max": 1.196,
+   "effort_nm": 14.0,
+   "care_min": -2.9,
+   "care_max": 0.5,
+   "kp": 20,
+   "kd": 1.5
+  },
+  "right_shoulder_roll_joint": {
+   "sdk_name": "Right_Shoulder_Roll",
+   "sdk_index": 7,
+   "hw_min": -1.642,
+   "hw_max": 1.629,
+   "effort_nm": 14.0,
+   "care_min": -0.1,
+   "care_max": 1.6,
+   "kp": 30,
+   "kd": 2
+  },
+  "right_elbow_pitch_joint": {
+   "sdk_name": "Right_Elbow_Pitch",
+   "sdk_index": 8,
+   "hw_min": -1.885,
+   "hw_max": 1.885,
+   "effort_nm": 14.0,
+   "care_min": -1.6,
+   "care_max": 1.6,
+   "kp": 10,
+   "kd": 0.5
+  },
+  "right_elbow_yaw_joint": {
+   "sdk_name": "Right_Elbow_Yaw",
+   "sdk_index": 9,
+   "hw_min": -0.816,
+   "hw_max": 2.242,
+   "effort_nm": 14.0,
+   "care_min": -0.1,
+   "care_max": 1.9,
+   "kp": 10,
+   "kd": 0.5
+  },
+  "left_hip_pitch_joint": {
+   "sdk_name": "Left_Hip_Pitch",
+   "sdk_index": 10,
+   "hw_min": -2.958,
+   "hw_max": 2.226,
+   "effort_nm": 68.0,
+   "care_min": -1.95,
+   "care_max": -1.35,
+   "kp": 250,
+   "kd": 15
+  },
+  "left_hip_roll_joint": {
+   "sdk_name": "Left_Hip_Roll",
+   "sdk_index": 11,
+   "hw_min": -0.375,
+   "hw_max": 1.536,
+   "effort_nm": 43.0,
+   "care_min": -0.35,
+   "care_max": 0.4,
+   "kp": 250,
+   "kd": 15
+  },
+  "left_hip_yaw_joint": {
+   "sdk_name": "Left_Hip_Yaw",
+   "sdk_index": 12,
+   "hw_min": -1.012,
+   "hw_max": 1.012,
+   "effort_nm": 38.3,
+   "care_min": -0.1,
+   "care_max": 0.1,
+   "kp": 150,
+   "kd": 8
+  },
+  "left_knee_pitch_joint": {
+   "sdk_name": "Left_Knee_Pitch",
+   "sdk_index": 13,
+   "hw_min": 0.0,
+   "hw_max": 2.321,
+   "effort_nm": 112.0,
+   "care_min": 0.9,
+   "care_max": 1.8,
+   "kp": 250,
+   "kd": 12
+  },
+  "left_ankle_pitch_joint": {
+   "sdk_name": "Left_Ankle_Pitch",
+   "sdk_index": 14,
+   "hw_min": -0.87,
+   "hw_max": 0.345,
+   "effort_nm": 38.3,
+   "care_min": -0.35,
+   "care_max": 0.2,
+   "kp": 120,
+   "kd": 8
+  },
+  "left_ankle_roll_joint": {
+   "sdk_name": "Left_Ankle_Roll",
+   "sdk_index": 15,
+   "hw_min": -0.345,
+   "hw_max": 0.345,
+   "effort_nm": 38.3,
+   "care_min": -0.1,
+   "care_max": 0.1,
+   "kp": 120,
+   "kd": 8
+  },
+  "right_hip_pitch_joint": {
+   "sdk_name": "Right_Hip_Pitch",
+   "sdk_index": 16,
+   "hw_min": -2.958,
+   "hw_max": 2.226,
+   "effort_nm": 68.0,
+   "care_min": -1.95,
+   "care_max": -1.35,
+   "kp": 250,
+   "kd": 15
+  },
+  "right_hip_roll_joint": {
+   "sdk_name": "Right_Hip_Roll",
+   "sdk_index": 17,
+   "hw_min": -1.536,
+   "hw_max": 0.375,
+   "effort_nm": 43.0,
+   "care_min": -0.4,
+   "care_max": 0.35,
+   "kp": 250,
+   "kd": 15
+  },
+  "right_hip_yaw_joint": {
+   "sdk_name": "Right_Hip_Yaw",
+   "sdk_index": 18,
+   "hw_min": -1.012,
+   "hw_max": 1.012,
+   "effort_nm": 38.3,
+   "care_min": -0.1,
+   "care_max": 0.1,
+   "kp": 150,
+   "kd": 8
+  },
+  "right_knee_pitch_joint": {
+   "sdk_name": "Right_Knee_Pitch",
+   "sdk_index": 19,
+   "hw_min": 0.0,
+   "hw_max": 2.321,
+   "effort_nm": 112.0,
+   "care_min": 0.9,
+   "care_max": 1.8,
+   "kp": 250,
+   "kd": 12
+  },
+  "right_ankle_pitch_joint": {
+   "sdk_name": "Right_Ankle_Pitch",
+   "sdk_index": 20,
+   "hw_min": -0.87,
+   "hw_max": 0.345,
+   "effort_nm": 38.3,
+   "care_min": -0.35,
+   "care_max": 0.2,
+   "kp": 120,
+   "kd": 8
+  },
+  "right_ankle_roll_joint": {
+   "sdk_name": "Right_Ankle_Roll",
+   "sdk_index": 21,
+   "hw_min": -0.345,
+   "hw_max": 0.345,
+   "effort_nm": 38.3,
+   "care_min": -0.1,
+   "care_max": 0.1,
+   "kp": 120,
+   "kd": 8
+  }
+ }
+}

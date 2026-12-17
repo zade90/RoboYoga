@@ -1,38 +1,33 @@
-# CARE on Booster T1: Seated Robot-Guided Chair Yoga
+# RoboYoga: CARE seated chair yoga on the Booster K1
 
-This is a port of the CARE chair-yoga protocol from Reachy Mini to the **Booster T1 humanoid**
-(23 DoF). The robot **sits on its own chair for the whole session** and does every pose with
-the group, using its full body: posture, spine lean from the hips, waist twist, legs, arms and head.
-All poses, timing and safety limits are checked in a physics simulation of the **official Booster
-T1 model** (`BoosterRobotics/booster_assets`).
+A **Booster K1** humanoid (22 DoF, about 20 kg) sits on its own small chair and leads a group
+chair-yoga session for older adults and caregivers. It does every pose with the group, mirrors
+their sides, cues the breath with its LEDs, and runs a fixed, approved script with short spoken
+acknowledgements, check-ins and a spoken stop. The protocol is ported from CARE on Reachy Mini.
 
-The session logic carries over from Reachy CARE: a fixed approved script, typed steps run by an
-engine, an LLM that only writes short acknowledgements, a spoken stop, and discomfort check-ins.
+Everything is checked in a physics simulation of the **official Booster model**
+(`BoosterRobotics/booster_assets`). The same code also runs on the **T1** (`--robot t1`).
+
+## Simulation clips (K1)
+
+<!-- gallery -->
+
+T1 clips: [sim/renders/clips_t1](sim/renders/clips_t1) · full runs:
+[exercise_blocks_k1.mp4](sim/renders/exercise_blocks_k1.mp4) ·
+[exercise_blocks_t1.mp4](sim/renders/exercise_blocks_t1.mp4)
+
+## Repository
 
 ```
-Booster-CARE/
-├── protocol/chair_yoga_session.json     full verbatim session script, each line with its motion cue
-├── motion/pose_library_t1_seated.json   seated poses, radians, official T1 joint names (FK-verified)
-├── motion/joint_map_t1.json             official limits + SDK index order + CARE seated envelope
-├── api/openapi.yaml                     bridge API: speech, motion, session, safety
-├── bridge/                              FastAPI bridge + engine + Booster SDK backend
-├── sim/mujoco/                          physics simulation on the official T1 model
-│   ├── scene.py                         T1 MJCF + chair (seat 0.285 m) + cameras
-│   └── care_sim.py                      viewer / video / pose sheet / physics report
-├── sim/renders/                         poses.png, exercise_blocks.mp4
-└── third_party/                         run ./fetch_third_party.sh (official Booster model + SDK)
+protocol/chair_yoga_session.json     verbatim session script: motion cue + LED cue on each line
+motion/pose_library_k1_seated.json   K1 seated poses (radians, official joint names, FK-verified)
+motion/joint_map_k1.json             K1 limits, boosteros SDK names/order, kp/kd, seated envelope
+motion/*_t1*                          the same for the T1
+api/openapi.yaml                     bridge API: speech, motion, lights, session, safety
+bridge/                              FastAPI bridge + engine + boosteros K1 backend
+sim/mujoco/                          physics simulation (care_sim.py, make_clips.py, scene.py)
+fetch_third_party.sh                 downloads the official Booster models + C++ SDK
 ```
-
-## Simulation clips
-
-The official Booster T1 model in MuJoCo, seated, running the session script (left: the group's view, right: three-quarter view). Full run: [sim/renders/exercise_blocks.mp4](sim/renders/exercise_blocks.mp4).
-
-<table>
-<tr><td align="center"><img src="sim/renders/clips/1_mountain_breath.gif" width="380"><br><b>1. Seated Mountain + Breath Arm Sweep</b> · <a href="sim/renders/clips/1_mountain_breath.mp4">mp4</a></td><td align="center"><img src="sim/renders/clips/1b_neck_turns.gif" width="380"><br><b>1b. Neck turns</b> · <a href="sim/renders/clips/1b_neck_turns.mp4">mp4</a></td></tr>
-<tr><td align="center"><img src="sim/renders/clips/2_cat_cow.gif" width="380"><br><b>2. Seated Cat–Cow</b> · <a href="sim/renders/clips/2_cat_cow.mp4">mp4</a></td><td align="center"><img src="sim/renders/clips/3_twist.gif" width="380"><br><b>3. Gentle Seated Twist</b> · <a href="sim/renders/clips/3_twist.mp4">mp4</a></td></tr>
-<tr><td align="center"><img src="sim/renders/clips/4a_march.gif" width="380"><br><b>4a. Seated March</b> · <a href="sim/renders/clips/4a_march.mp4">mp4</a></td><td align="center"><img src="sim/renders/clips/4b_leg_extension.gif" width="380"><br><b>4b. Leg Extension</b> · <a href="sim/renders/clips/4b_leg_extension.mp4">mp4</a></td></tr>
-<tr><td align="center"><img src="sim/renders/clips/5_warrior2.gif" width="380"><br><b>5. Seated Warrior II</b> · <a href="sim/renders/clips/5_warrior2.mp4">mp4</a></td></tr>
-</table>
 
 ## Run the simulation
 
@@ -40,80 +35,96 @@ The official Booster T1 model in MuJoCo, seated, running the session script (lef
 ./fetch_third_party.sh
 pip install mujoco imageio imageio-ffmpeg pillow
 cd sim/mujoco
-python care_sim.py --viewer                          # interactive 3D, full session, real time
+python care_sim.py --viewer                          # K1, interactive 3D, full session
 python care_sim.py --viewer --section B4_legs        # jump to a block
-python care_sim.py --video out.mp4 --section B2_cat_cow --only
-python care_sim.py --poses                           # contact sheet of every pose
 python care_sim.py --report                          # slide / tracking / torque report
+python care_sim.py --poses                           # contact sheet -> sim/renders/poses_k1.png
+python care_sim.py --robot t1 --viewer               # same session on the T1
+python make_clips.py --robot k1                      # re-render video + clips
 ```
 
-Physics: the official `T1_23dof.xml` model, a free-floating trunk sitting on a chair with real
-contacts, and joint PD control clipped to the official actuator torque limits (the same scheme as
-low-level `kCustom` mode on the robot). Movements are min-jerk and slowed so no joint exceeds the
-CARE speed caps.
-
-**Why MuJoCo rather than Isaac Sim:** this machine has no NVIDIA GPU, and Isaac Sim needs an
-RTX GPU. The same official URDF (`T1_23dof.urdf`) loads into Isaac Sim/Isaac Lab
-(`BoosterRobotics/booster_train`) on a GPU machine, and the pose library uses the same joint
+How the physics works: the official `K1_22dof.xml` with a free-floating trunk on a chair with
+real contacts, and joint PD control clipped to the official torque limits. The K1 gains are the
+ones in the boosteros `joint_control_example.py`. The chair height comes from the robot's own leg
+geometry: **K1 0.238 m**, T1 0.289 m. Isaac Sim needs an NVIDIA RTX GPU. The same official URDF
+loads into Isaac Lab (`BoosterRobotics/booster_train`), and the pose library uses the same joint
 names in both.
 
-## The five exercises (seated, robot mirrors the group)
+## The five exercises, as the K1 does them
 
-| # | Exercise | What Booster does (official joints) |
+| # | Exercise | K1 movement (official joints) |
 |---|---|---|
-| 1 | **Seated Mountain + Breath Arm Sweep** (+ neck turns) | Sits tall, arms sweep overhead (shoulder_pitch −2.75, roll ±1.3) on a 4 s inhale and 6 s exhale; head yaw ±0.6 |
-| 2 | **Seated Cat–Cow** | Cow: trunk tilts forward from the hips (hip_pitch −1.75), chest open, gaze up. Cat: trunk back (−1.45), chin down, arms forward as if hugging a ball |
-| 3 | **Gentle Seated Twist** | waist_yaw ±0.45 + head ±0.35; one hand to the opposite knee, the other back toward the chair |
-| 4 | **Seated March + Leg Extension** | Hands hold the seat; thigh lifts (hip_pitch −1.72); knee straightens partway (knee 1.0) with toes up |
-| 5 | **Seated Warrior II** | Front knee opens (hip_roll 0.35), arms out at shoulder height, gaze over the front hand |
+| 1 | **Seated Mountain + Breath Arm Sweep** (+ neck turns) | arms overhead (shoulder_pitch −2.75, roll ±1.3) on a 4 s inhale (**LEDs blue**) and down on a 6 s exhale (**warm white**); head yaw ±0.6 |
+| 2 | **Seated Cat–Cow** | trunk tilts from the hips (hip_pitch −1.75 / −1.45), chest lift and gaze up, then round with chin down and arms hugging a ball |
+| 3 | **Gentle Seated Twist** | **The K1 has no waist**, so both hip_roll joints turn ±0.3 together. With the thighs horizontal that axis is vertical, so the trunk turns over the planted thighs. The head adds ±0.35 |
+| 4 | **Seated March + Leg Extension** | hands stay on the thighs; thigh lifts (hip_pitch −1.72); knee straightens partway (1.0) with toes up |
+| 5 | **Seated Warrior II** | front knee opens (hip_roll 0.35), arms out at shoulder height, gaze over the front hand |
 
-They are framed by a posture setup ("scoot forward, feet flat hip-width, knees over ankles, sit
-tall, shoulders down"), which is also the **home position** the robot returns to after every move.
-After that come guided relaxation, three check-ins and the closing interview.
+Around these come the posture setup ("scoot forward, feet flat hip-width, knees over ankles,
+sit tall, shoulders down", which is the home position), guided relaxation, three check-ins and
+the closing interview.
 
-## Simulation results (official T1 model, whole session ≈ 14 min plus live conversation)
+**LED language (K1, five RGB LEDs):** blue = breathe in, warm white = breathe out, lavender =
+hold, green = I'm listening, warm light = I'm speaking, amber = stopped. The colours stay steady
+and never flash.
 
-* The robot **stays seated for the whole session**: it never loses contact with the seat.
-* Peak torque is **≤ 39 % of the official limit** on every joint (shoulder pitch during arm sweeps).
-* **Open issue: the leg block makes the robot creep on the chair.** The pelvis slides ≈ 3 cm and
-  rotates ≈ 6° over the march and extension. Lifting a leg loads one sitting bone, and holding up
-  the ≈ 4 kg leg twists the pelvis around the planted foot. This is the same in all speed and
-  friction tests. More compliant legs make it worse: in one test the robot slid right off.
-  Lift heights are already reduced. **Before running it with people:** use a non-slip seat pad
-  and measure the pelvis yaw on the robot (IMU) across the leg block. If it creeps, keep only the
-  march, or drop block 4.
-* Problems the sim caught that were fixed: arms "overhead" came out as a T-pose; cat and namaste
-  arms pointed the wrong way (re-solved with forward kinematics); abrupt pose changes threw the
-  robot off the chair (all motion is now ramped); the official floor has no friction
-  (`condim=1`), which hid foot sliding.
+## Simulation results, K1 (whole session ≈ 14 min plus live conversation)
 
-## Safety envelope (seated)
+* **Stays seated for the whole session.** It is never off the seat except for brief lift-offs
+  (2.6 s in total) during leg lifts.
+* Peak torque is **≤ 44 % of the official limit** (ankles during leg lifts); worst tracking error is 8°.
+* Net shift on the chair after the leg block: **3.9 cm** (peak 8.9 cm during the lifts). Use a
+  non-slip seat pad, and re-check the position at check-in 2.
+* Problems found in simulation and fixed for the K1:
+  1. T1 arm gains saturated the K1's 14 Nm arm motors and **the robot fell off the chair**.
+     The official K1 gains fixed it.
+  2. In "hold the sides of your chair", the K1's shorter arms **hooked under the seat** and
+     stuck at a 60° error. The K1 now keeps its hands on its thighs, and the script offers both.
+  3. The twist had to be rebuilt without a waist joint.
 
-| Rule | Value | Enforced by |
-|---|---|---|
-| Robot never stands or walks | Knee ≥ 0.9 rad, hip pitch ∈ [−1.95, −1.35]; locomotion endpoint always 409 | bridge envelope (`joint_map_t1.json`) |
-| Distance to the first row | ≥ 2.0 m (orange line in sim) | setup checklist |
-| Speed caps (rad/s) | head/waist 0.35, shoulder 0.55, elbow 0.6, hip 0.3, knee/ankle 0.5 | min-jerk duration stretch |
-| Spoken / key stop | Speech cut, motion cancelled, slow return to `seated_tall` at ≤ 0.3 rad/s. **Never damping** | `/safety/stop` |
-| Hardware e-stop | Facilitator holds the remote. Damping = limp, but the robot is seated, so it slumps in the chair rather than falling from standing | Booster remote |
+## Operating the K1 (from the Booster K1 quick guide)
 
-## Robot control (from the official SDK)
+| | |
+|---|---|
+| Power on | battery in (light side up) → hold power 3 s → keep still about 1 min until the chime |
+| Power off | PREP → lay flat → hold power 3 s |
+| **DAMP (limp, safe fallback)** | **L2 + Back**. The facilitator keeps the pad in hand for the whole session |
+| PREP (stiff stand) | L2 + Start |
+| Network | Ethernet: PC 192.168.10.10/24 → `ssh booster@192.168.10.102`; Wi-Fi: IP from the Booster App. Change the default password |
+| SDK | `pip install boosteros` (Python ≥ 3.10, firmware ≥ 1.7) |
+| First test | `from boosteros.robots.booster import BoosterRobot; r = BoosterRobot(); print(r.robot_info, r.get_mode(), len(r.list_joints()))` → `Booster K1, prepare, 22` |
 
-* Staff seat the robot while it is in damping. Then the bridge switches to `RobotMode.kCustom`
-  and immediately streams `seated_tall`.
-* `LowCmd` carries 23 `MotorCmd` entries `{q, dq, tau, kp, kd}` in `JointIndex` order, with
-  `cmd_type SERIAL` so that indices 15/16 and 21/22 are ankle pitch/roll. Without SERIAL, those
-  indices are the real robot's parallel ankle cranks.
-* Seated gains validated in sim: hips/knees/waist 220/11, ankles 80/4, arms 60/3, head 15/0.75.
-* Robot speaker: `AiClient.StartTts` / `SendTtsText`. Default speech is a room speaker on the laptop.
-* The SDK release is C++. The Python backend mirrors it one-to-one, and the lines marked
-  VERIFY must be checked against the Python binding installed on the robot.
+Button maps can change with firmware; see Joystick Control in the Booster docs.
 
-## Before any participant session
+### Seated bring-up procedure (do this before any session with people)
 
-1. Run `python care_sim.py --report` after every script or pose change.
-2. On the robot, with no one within 3 m: seat it, enter custom mode at 50 % speed, and run each
-   block alone while the facilitator holds the e-stop.
-3. Measure pelvis creep during block 4 (see the open issue above).
-4. Check the actual chair: armless, rigid, non-slip pad, seat height about 0.285 m (knees at
-   about 90° with feet flat).
+Booster's guide says: **use a hoist for CUSTOM-mode or low-level joint code.** CARE drives all
+22 joints in custom mode, so:
+
+1. **Robot on the hoist and seated on its chair**, in DAMP (L2 + Back). Clear 2 m × 2 m.
+2. Start the bridge: `CARE_BACKEND=booster CARE_ROBOT=k1 uvicorn server:app --port 8080`.
+   `connect()` checks that the robot's joint order matches `joint_map_k1.json`, sends
+   `seated_tall`, and only then calls `set_mode("custom")`.
+3. Run each block alone at half speed (`/session/start {"speed_scale": 0.5}`) with the pad in hand.
+   Watch the leg block for creep on the seat.
+4. Repeat without the hoist, still with no one within 3 m.
+5. Then a staff-only pilot session, then participants.
+
+**Stop vs. DAMP:** "Booster, stop" (or `/safety/stop`) stops speech and movement and returns
+slowly to `seated_tall`; the robot stays powered and seated. DAMP makes the robot limp. Seated
+on a 24 cm chair it slumps rather than falls from standing, but it can still tip sideways, so
+DAMP is the emergency stop only.
+
+## Bridge API (excerpt; full spec in `api/openapi.yaml`)
+
+| Endpoint | Does |
+|---|---|
+| `POST /speech/say` `{text, output: room|robot, motion}` | speak, optionally with a pose; `robot` uses boosteros `Speech.synthesize` → `play_sound` |
+| `POST /motion/pose` `{pose \| joints, duration_s}` | min-jerk move inside the seated envelope; anything that could stand it up → 422 |
+| `POST /light` `{cue: "inhale"}` or `{rgb: [r,g,b]}` | K1 LEDs via `light_manager.set_color` |
+| `POST /session/start · /cue · /skip · /pause · /resume`, `GET /session/state · /record` | run the protocol |
+| `POST /safety/stop` | soft stop (stays seated) |
+| `POST /safety/estop` `{confirm: true}` | DAMP |
+| `GET /health` | backend, mode, battery, fall state, readiness |
+
+`POST /locomotion/move` always returns 409, because the robot never walks during CARE.

@@ -3,10 +3,10 @@ info:
   title: CARE Booster Bridge API
   version: 0.1.0
   description: |
-    Laptop-side bridge between the CARE session engine and a Booster T1 humanoid.
-    Speech, upper-body motion, session control and safety. All motion is speed-clamped and
-    soft-limited by the bridge (motion/joint_map_t1.json). Leg joints are never exposed.
-    Locomotion is refused while a session is running.
+    Laptop-side bridge between the CARE session engine and a SEATED Booster K1 (default) or T1
+    (CARE_ROBOT=t1). Speech, whole-body seated motion, LEDs, session control and safety. All motion
+    is speed-clamped and limited to the seated envelope in motion/joint_map_<robot>.json; any target
+    that could stand the robot up is refused. Locomotion is always refused.
 servers:
   - url: http://localhost:8080
 
@@ -161,6 +161,20 @@ paths:
                 vyaw: { type: number, maximum: 0.3 }
       responses: { "200": { description: OK }, "409": { description: Session running } }
 
+  # ---------------- LIGHTS (K1 / T2) ----------------
+  /light:
+    post:
+      summary: Set all robot LEDs (K1 five RGB LEDs via boosteros light_manager.set_color). Steady colours only.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                cue: { type: string, enum: [idle, speaking, listening, inhale, exhale, hold, stop, relax] }
+                rgb: { type: array, items: { type: integer, minimum: 0, maximum: 255 }, minItems: 3, maxItems: 3 }
+      responses: { "200": { description: Colour set }, "422": { description: Unknown cue and no rgb } }
+
   # ---------------- SESSION ----------------
   /session/start:
     post:
@@ -230,7 +244,8 @@ components:
         joints:
           type: object
           additionalProperties: { type: number }
-          example: { head_yaw: 20, l_shoulder_abd: 60 }
+          description: Official joint names, radians, applied on top of seated_tall
+          example: { aahead_yaw_joint: 0.35, left_hip_roll_joint: 0.2 }
         duration_s: { type: number, default: 3.0, description: "Lengthened automatically if it would exceed joint velocity limits" }
         mirror: { type: boolean, default: true }
         blocking: { type: boolean, default: false }

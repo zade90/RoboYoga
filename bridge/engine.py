@@ -49,6 +49,7 @@ class Engine:
             self.record.setdefault("flags", []).append({"t": time.time(), "type": "stop", "reason": reason,
                                                        "section": self.section, "step": self.step})
             import server
+            self._light("stop")
             server.SPEECH.say(self.protocol["fixed_lines"]["stop"])
 
     def state(self):
@@ -71,8 +72,18 @@ class Engine:
                 time.sleep(0.1)
             time.sleep(0.05)
 
-    def _say(self, text, motion=None):
+    def _light(self, cue):
         import server
+        rgb = self.protocol.get("lights", {}).get(cue)
+        if rgb:
+            try:
+                server.backend.set_light(rgb)
+            except Exception:  # noqa: BLE001 - lights are cosmetic, never block the session
+                pass
+
+    def _say(self, text, motion=None, light="speaking"):
+        import server
+        self._light(light)
         text = text.replace("{name_spoken}", "Booster")
         self._log("robot", text)
         res = server.speech_say(server.SayReq(text=text, motion=server.MotionCue(**motion) if motion else None))
@@ -82,6 +93,7 @@ class Engine:
 
     def _listen(self, field):
         import server
+        self._light("listening")
         res = server.speech_listen()
         tr = res.get("transcript", "")
         self._log("group", tr)
@@ -121,13 +133,14 @@ class Engine:
                             self._wait(0.2)
                     elif t in ("say", "return"):
                         if st.get("text"):
-                            self._say(st["text"], st.get("motion"))
+                            self._say(st["text"], st.get("motion"), st.get("light") or sec.get("light") or "speaking")
                         elif st.get("motion"):
                             d = server.run_cue(st["motion"])
                             self._wait(d + 0.5)
                     elif t == "hold":
                         if st.get("text"):
-                            self._say(st["text"])
+                            self._say(st["text"], light=st.get("light", "hold"))
+                        self._light(st.get("light", "hold"))
                         self._wait(st["seconds"] / server.STATE["speed_scale"])
                     elif t in ("ask", "checkpoint", "rate", "prompt"):
                         self._say(st["text"], st.get("motion") or {"pose": "listen", "duration_s": 1.5})

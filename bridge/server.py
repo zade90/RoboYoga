@@ -15,11 +15,11 @@ from pathlib import Path
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 
-from booster_backend import BoosterBackend, SimBackend
+from booster_backend import ROBOT, make_backend
 
 ROOT = Path(__file__).resolve().parent.parent
-JOINT_MAP = json.loads((ROOT / "motion/joint_map_t1.json").read_text())
-LIB = json.loads((ROOT / "motion/pose_library_t1_seated.json").read_text())
+JOINT_MAP = json.loads((ROOT / f"motion/joint_map_{ROBOT}.json").read_text())
+LIB = json.loads((ROOT / f"motion/pose_library_{ROBOT}_seated.json").read_text())
 LIB.setdefault("sequences", {})
 JOINTS = JOINT_MAP["joints"]
 STOP_VEL = 0.3  # rad/s, arms/legs return to seated_tall on stop
@@ -30,11 +30,22 @@ def vcap(name):
     return next((v for k, v in VCAP.items() if k in name), 0.4)
 MIN_BATTERY = 40.0
 
-backend = BoosterBackend(os.getenv("ROBOT_IP", "192.168.10.102")) if os.getenv("CARE_BACKEND") == "booster" else SimBackend()
-backend.connect()
+backend = make_backend()
+backend.connect(LIB["poses"]["seated_tall"]) if backend.name != "sim" else backend.connect()
 
 app = FastAPI(title="CARE Booster Bridge", version="0.1.0")
 STATE = {"session_lock": False, "exercise_block": False, "speed_scale": 1.0}
+
+
+_K1_NAMES = {"left_shoulder_pitch_joint": "aaleft_shoulder_pitch_joint",
+             "right_shoulder_pitch_joint": "aaright_shoulder_pitch_joint"}
+
+
+def _adapt(p: dict) -> dict:
+    """Protocol inline poses use T1 joint names; translate for K1 (no waist joint)."""
+    if ROBOT != "k1":
+        return dict(p)
+    return {_K1_NAMES.get(k, k): v for k, v in p.items() if k != "waist_yaw_joint"}
 
 
 # ======================= MOTION =======================
@@ -51,14 +62,14 @@ class Motion:
     def resolve(self, pose=None, joints=None, mirror=True) -> dict[str, float]:
         if pose is not None:
             if isinstance(pose, dict):
-                tgt = dict(pose)
+                tgt = {**LIB["poses"]["seated_tall"], **_adapt(pose)}
             elif pose in LIB["poses"]:
                 tgt = {**LIB["poses"]["seated_tall"], **LIB["poses"][pose]}
             else:
                 raise HTTPException(422, f"unknown pose '{pose}'")
         else:
             tgt = {}
-        tgt.update(joints or {})
+        tgt.update(_adapt(joints or {}))
         # Library poses are authored mirrored (robot faces the group); mirror=False is not supported.
         for k, v in tgt.items():
             if k not in JOINTS:
@@ -240,6 +251,8 @@ def health():
         "battery_pct": None if math.isnan(batt) else batt,
         "session_ready": backend.connected and ok_batt and backend.mode == "custom",
         "session_lock": STATE["session_lock"],
+        "robot": ROBOT,
+        "fallen": backend.fallen(),
     }
 
 
@@ -404,3 +417,15 @@ def session_state():
 @app.get("/session/record")
 def session_record():
     return ENGINE.record
+
+
+@app.post("/light")
+def light(body: dict):
+    """Set all robot LEDs: {"rgb": [r,g,b]} or {"cue": "inhale"} (cues from the protocol's lights table)."""
+    from engine import ENGINE
+    lights = (ENGINE.protocol or json.loads((ROOT / "protocol/chair_yoga_session.json").read_text(encoding="utf-8")))["lights"]
+    rgb = body.get("rgb") or lights.get(body.get("cue", ""))
+    if not rgb:
+        raise HTTPException(422, "give rgb or a known cue")
+    backend.set_light(rgb)
+    return {"rgb": rgb}

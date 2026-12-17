@@ -1,208 +1,946 @@
 {
-  "protocol_id": "care-booster-seated-chair-yoga",
-  "version": "0.2.0-draft",
-  "robot": "Booster T1 (23 DoF), SEATED on its own chair for the whole session",
-  "pose_library": "motion/pose_library_t1_seated.json",
-  "mirror": true,
-  "setup": "Staff seat the robot on its chair (seat 0.285 m, armless, with backrest) before participants arrive, at least 2.0 m from the first row. The robot never stands up, walks, or leaves the chair during a session.",
-  "robot_name_variants": ["booster", "boosta", "buster", "boost her", "booze", "bouster", "rooster", "boost", "bruster"],
-  "stop_phrase": "{name}, stop",
-  "line_gap_s": 1.0,
-  "defaults": {
-    "listen": { "min_s": 10, "silence_close_s": 5, "max_s": 60, "pre_roll_s": 2.5 },
-    "prompt_window_cap_s": 30,
-    "motion_speed_scale": 1.0
+ "protocol_id": "care-booster-k1-seated-chair-yoga",
+ "version": "0.3.0-draft",
+ "robot": "Booster K1 (22 DoF, about 20 kg), SEATED on its own chair for the whole session. Also runs on T1 via --robot t1.",
+ "pose_library": {
+  "k1": "motion/pose_library_k1_seated.json",
+  "t1": "motion/pose_library_t1_seated.json"
+ },
+ "mirror": true,
+ "setup": "Staff seat the K1 on its chair (armless, rigid, non-slip pad, seat 0.24 m; raise it on a low platform so the group can see it) while the robot is in DAMP, then the bridge enters custom mode with seated_tall as the first command. At least 2.0 m from the first row. The robot never stands, walks, or leaves the chair during a session.",
+ "robot_name_variants": [
+  "booster",
+  "boosta",
+  "buster",
+  "boost her",
+  "booze",
+  "bouster",
+  "rooster",
+  "boost",
+  "bruster"
+ ],
+ "stop_phrase": "{name}, stop",
+ "line_gap_s": 1.0,
+ "defaults": {
+  "listen": {
+   "min_s": 10,
+   "silence_close_s": 5,
+   "max_s": 60,
+   "pre_roll_s": 2.5
   },
-  "fixed_lines": {
-    "stop": "Of course. Let's gently stop here. I'll rest my hands on my lap. You all did wonderfully today, and I'm grateful we practised together. Please take good care of yourselves.",
-    "discomfort_checkin": "Before we carry on, I think I heard that something might be uncomfortable. Is everyone okay to continue? Please only do what feels good for your body. Resting is always fine.",
-    "clarify": "I'm sorry, I didn't quite catch that. Could one of you say it once more for me?",
-    "skip": "Let's continue.",
-    "no_response_bridge": "That's alright, let's keep going together."
-  },
-  "discomfort_lexicon": ["it hurts", "pain|painful", "dizzy", "nause(a|ous)", "can'?t breathe", "chest", "ache", "cramp", "uncomfortable", "(i|we) need to stop", "\\bstop\\b", "feel(ing)? sick", "faint", "unwell|\\bill\\b", "help", "my (knee|back|hip|leg) hurts"],
-
-  "sections": [
+  "prompt_window_cap_s": 30,
+  "motion_speed_scale": 1.0
+ },
+ "fixed_lines": {
+  "stop": "Of course. Let's gently stop here. I'll rest my hands on my lap. You all did wonderfully today, and I'm grateful we practised together. Please take good care of yourselves.",
+  "discomfort_checkin": "Before we carry on, I think I heard that something might be uncomfortable. Is everyone okay to continue? Please only do what feels good for your body. Resting is always fine.",
+  "clarify": "I'm sorry, I didn't quite catch that. Could one of you say it once more for me?",
+  "skip": "Let's continue.",
+  "no_response_bridge": "That's alright, let's keep going together."
+ },
+ "discomfort_lexicon": [
+  "it hurts",
+  "pain|painful",
+  "dizzy",
+  "nause(a|ous)",
+  "can'?t breathe",
+  "chest",
+  "ache",
+  "cramp",
+  "uncomfortable",
+  "(i|we) need to stop",
+  "\\bstop\\b",
+  "feel(ing)? sick",
+  "faint",
+  "unwell|\\bill\\b",
+  "help",
+  "my (knee|back|hip|leg) hurts"
+ ],
+ "sections": [
+  {
+   "id": "S0_standby",
+   "type": "static",
+   "steps": [
     {
-      "id": "S0_standby", "type": "static",
-      "steps": [
-        { "type": "wait_for_cue", "motion": { "pose": "seated_tall", "duration_s": 3.0 } }
-      ]
-    },
-
-    {
-      "id": "S1_icebreaker", "type": "adaptive", "gestures_allowed": true,
-      "steps": [
-        { "type": "say", "text": "Hello everyone! My name is Booster. I'm a robot, and today I'll be your chair yoga guide.", "motion": { "gesture": "small_wave" } },
-        { "type": "say", "text": "As you can see, I've got my own chair too. I'll stay seated right here, and do every movement together with you.", "motion": { "pose": "open_palms", "duration_s": 2.5 } },
-        { "type": "ask", "text": "So, who do we have in the room today? Names, and one word for how you're feeling.", "field": "group_mood", "motion": { "pose": "listen" } },
-        { "type": "ask", "text": "Is this session with caregivers, or with the people receiving care? Or a bit of both? Everyone can chime in.", "field": "declared_audience", "announce_back": true, "motion": { "pose": "listen" } },
-        { "type": "riff", "topic": "a light, kind remark about a robot finally getting to sit down at work", "max_sentences": 2, "limits": "jokes only about the robot or objects, never about a person, memory, age, or health" },
-        { "type": "ask", "text": "Would you all prefer Gospel, Jazz, or Oldies in the background?", "field": "music_choice", "action_after": "start_music", "motion": { "pose": "listen" } }
-      ]
-    },
-
-    {
-      "id": "S2_posture_setup", "type": "adaptive", "exercise": "Finding our seat",
-      "steps": [
-        { "type": "ask", "text": "Who is leading the group today, and how many of you are practising with me?", "field": "facilitator_name,group_size", "motion": { "pose": "listen" } },
-        { "type": "say", "text": "Let's find a good seat together. Watch how I sit.", "motion": { "pose": "seated_tall", "duration_s": 2.0 } },
-        { "type": "say", "text": "Scoot forward a little, so your back is away from the chair. Just like me, I've left a little space behind my back." },
-        { "type": "say", "text": "Place both feet flat on the floor, about hip width apart, with your knees right above your ankles." },
-        { "type": "say", "text": "Rest your hands on your thighs. Sit up tall, as if a string is gently lifting the top of your head.", "motion": { "pose": "hands_on_thighs", "duration_s": 2.0 } },
-        { "type": "say", "text": "Let your shoulders drop away from your ears. This is our home position, and we'll come back to it after every movement." },
-        { "type": "say", "text": "I'm facing you, so I'll move like a mirror. When I say your right, just follow me on the same side as you see it." },
-        { "type": "say", "text": "Only move as far as feels comfortable. Smaller is perfectly fine, and you can rest whenever you like. If you ever want me to stop, just say: {name_spoken}, stop.", "motion": { "pose": "open_palms", "duration_s": 2.0 } },
-        { "type": "ask", "text": "Is everyone sitting comfortably, and ready to begin?", "field": "comfort,readiness,reason", "motion": { "pose": "listen" } }
-      ]
-    },
-
-    {
-      "id": "B1_mountain_breath", "type": "static", "exercise": "1. Seated Mountain with Breath and Arm Sweep",
-      "pre_block_still_s": 2.0, "gestures_allowed": false,
-      "steps": [
-        { "type": "say", "text": "Our first pose is seated mountain. Feet grounded, spine tall, hands on your thighs.", "motion": { "pose": "seated_tall", "duration_s": 2.0 } },
-        { "type": "say", "text": "As you breathe in through your nose, sweep your arms up, as high as feels good.", "motion": { "pose": "arms_overhead", "duration_s": 4.0, "sync": "with_speech" } },
-        { "type": "say", "text": "And breathe out slowly, floating your arms back down to your thighs.", "motion": { "pose": "hands_on_thighs", "duration_s": 6.0, "sync": "with_speech" } },
-        { "type": "say", "text": "Again. Breathe in, two, three, four.", "motion": { "pose": "arms_overhead", "duration_s": 4.0, "sync": "with_speech" } },
-        { "type": "say", "text": "And breathe out, two, three, four, five, six.", "motion": { "pose": "hands_on_thighs", "duration_s": 6.0, "sync": "with_speech" } },
-        { "type": "say", "text": "One more time. Breathe in, reaching up, keeping your bottom heavy on the chair.", "motion": { "pose": "arms_overhead", "duration_s": 4.0, "sync": "with_speech" } },
-        { "type": "say", "text": "And breathe out, all the way down. Lovely.", "motion": { "pose": "hands_on_thighs", "duration_s": 6.0, "sync": "with_speech" } },
-        { "type": "say", "text": "Now, keeping your shoulders still, slowly turn your head to look over your right shoulder.", "motion": { "pose": "neck_p_right", "duration_s": 3.0, "sync": "with_speech" } },
-        { "type": "hold", "seconds": 3, "text": "Breathe here." },
-        { "type": "say", "text": "Back to the centre, and now look over your left shoulder.", "motion": { "pose": "neck_p_left", "duration_s": 5.0, "sync": "with_speech" } },
-        { "type": "hold", "seconds": 3, "text": "Breathe here." },
-        { "type": "say", "text": "And back to the centre.", "motion": { "pose": "seated_tall", "duration_s": 3.0, "sync": "with_speech" } }
-      ]
-    },
-
-    {
-      "id": "B2_cat_cow", "type": "static", "exercise": "2. Seated Cat-Cow",
-      "pre_block_still_s": 1.5, "gestures_allowed": false,
-      "steps": [
-        { "type": "say", "text": "Next is seated cat and cow, to warm up the spine. Place your hands on your knees.", "motion": { "pose": "hands_on_thighs", "duration_s": 2.0 } },
-        { "type": "say", "text": "Breathe in, and gently lift your chest forward. Draw your shoulders back, and let your eyes look slightly up. This is cow.", "motion": { "pose": "cow", "duration_s": 5.0, "sync": "with_speech" } },
-        { "type": "say", "text": "Breathe out, round your back like a cat, and let your chin drop towards your chest. Your arms can reach forward, like hugging a big ball.", "motion": { "pose": "cat", "duration_s": 6.0, "sync": "with_speech" } },
-        { "type": "say", "text": "Breathe in, chest forward, cow.", "motion": { "pose": "cow", "duration_s": 4.5, "sync": "with_speech" } },
-        { "type": "say", "text": "Breathe out, round the back, cat.", "motion": { "pose": "cat", "duration_s": 5.5, "sync": "with_speech" } },
-        { "type": "say", "text": "Once more. Breathe in, cow.", "motion": { "pose": "cow", "duration_s": 4.5, "sync": "with_speech" } },
-        { "type": "say", "text": "Breathe out, cat.", "motion": { "pose": "cat", "duration_s": 5.5, "sync": "with_speech" } },
-        { "type": "say", "text": "And come back to sitting tall, hands resting on your thighs.", "motion": { "pose": "seated_tall", "duration_s": 4.0, "sync": "with_speech" } }
-      ]
-    },
-
-    {
-      "id": "CP1", "type": "adaptive", "raise_pending_flags_first": true,
-      "steps": [
-        { "type": "checkpoint", "text": "How did that breathing and cat and cow feel, easy to follow, or a little tricky?", "field": "cp1_sentiment,reason,issue", "motion": { "pose": "listen" } },
-        { "type": "checkpoint", "text": "And could everyone see my movements clearly from where you're sitting?", "field": "cp1_visibility", "motion": { "pose": "listen" } }
-      ]
-    },
-
-    {
-      "id": "B3_twist", "type": "static", "exercise": "3. Gentle Seated Twist",
-      "pre_block_still_s": 1.5, "gestures_allowed": false,
-      "steps": [
-        { "type": "say", "text": "Now a gentle seated twist. Both feet stay flat, and your knees keep pointing forward.", "motion": { "pose": "seated_tall", "duration_s": 2.0 } },
-        { "type": "say", "text": "Breathe in and sit tall. As you breathe out, place your left hand on your right knee, and slowly turn your chest and head towards your right.", "motion": { "pose": "twist_p_right", "duration_s": 6.0, "sync": "with_speech" } },
-        { "type": "say", "text": "Your other hand can rest beside you, on the chair. Keep the twist small and easy." },
-        { "type": "hold", "seconds": 9, "text": "Stay here for three slow breaths. Grow tall as you breathe in." },
-        { "type": "say", "text": "Breathe in, and slowly come back to the centre.", "motion": { "pose": "seated_tall", "duration_s": 4.5, "sync": "with_speech" } },
-        { "type": "say", "text": "Now the other side. Right hand on your left knee, and as you breathe out, turn towards your left.", "motion": { "pose": "twist_p_left", "duration_s": 6.0, "sync": "with_speech" } },
-        { "type": "hold", "seconds": 9, "text": "Three slow breaths here." },
-        { "type": "say", "text": "And slowly unwind back to the centre.", "motion": { "pose": "seated_tall", "duration_s": 4.5, "sync": "with_speech" } }
-      ]
-    },
-
-    {
-      "id": "B4_legs", "type": "static", "exercise": "4. Seated March and Leg Extension",
-      "pre_block_still_s": 1.5, "gestures_allowed": false,
-      "steps": [
-        { "type": "say", "text": "Let's wake up the legs. Hold the sides of your chair seat, like me, and sit tall.", "motion": { "pose": "hold_seat", "duration_s": 3.0, "sync": "with_speech" } },
-        { "type": "say", "text": "Gently lift your right knee a little, just a few inches.", "motion": { "pose": "march_p_right", "duration_s": 3.0, "sync": "with_speech" } },
-        { "type": "say", "text": "And set it down.", "motion": { "pose": "hold_seat", "duration_s": 2.5, "sync": "with_speech" } },
-        { "type": "say", "text": "Now lift your left knee.", "motion": { "pose": "march_p_left", "duration_s": 3.0, "sync": "with_speech" } },
-        { "type": "say", "text": "And down.", "motion": { "pose": "hold_seat", "duration_s": 2.5, "sync": "with_speech" } },
-        { "type": "say", "text": "Right again.", "motion": { "pose": "march_p_right", "duration_s": 3.0, "sync": "with_speech" } },
-        { "type": "say", "text": "Down.", "motion": { "pose": "hold_seat", "duration_s": 2.5, "sync": "with_speech" } },
-        { "type": "say", "text": "Left.", "motion": { "pose": "march_p_left", "duration_s": 3.0, "sync": "with_speech" } },
-        { "type": "say", "text": "And down. Nice marching.", "motion": { "pose": "hold_seat", "duration_s": 2.5, "sync": "with_speech" } },
-        { "type": "say", "text": "Now slowly straighten your right leg out in front of you, only as far as is comfortable, and point your toes up.", "motion": { "pose": "extend_p_right", "duration_s": 5.0, "sync": "with_speech" } },
-        { "type": "hold", "seconds": 4, "text": "Feel the front of your thigh working." },
-        { "type": "say", "text": "And slowly bend the knee, and place the foot back down.", "motion": { "pose": "hold_seat", "duration_s": 5.0, "sync": "with_speech" } },
-        { "type": "say", "text": "Now the left leg. Straighten it out, toes up.", "motion": { "pose": "extend_p_left", "duration_s": 5.0, "sync": "with_speech" } },
-        { "type": "hold", "seconds": 4, "text": "Breathe." },
-        { "type": "say", "text": "And bring it back down. Hands back on your thighs.", "motion": { "pose": "seated_tall", "duration_s": 5.0, "sync": "with_speech" } }
-      ]
-    },
-
-    {
-      "id": "CP2", "type": "adaptive", "raise_pending_flags_first": true,
-      "steps": [
-        { "type": "checkpoint", "text": "How was that pace for everyone, too slow, just right, or too fast?", "field": "pace", "action_after": "set_speed_scale_from_pace", "motion": { "pose": "listen" } },
-        { "type": "checkpoint", "text": "And did anything feel uncomfortable for anyone, in your back, knees, or anywhere else?", "field": "discomfort,reason", "motion": { "pose": "listen" } }
-      ]
-    },
-
-    {
-      "id": "B5_warrior2", "type": "static", "exercise": "5. Seated Warrior Two",
-      "pre_block_still_s": 1.5, "gestures_allowed": false,
-      "steps": [
-        { "type": "say", "text": "Our last pose is seated warrior two. Let's feel strong.", "motion": { "pose": "seated_tall", "duration_s": 2.0 } },
-        { "type": "say", "text": "Let your right knee open out to the side a little, keeping your foot flat on the floor.", "motion": { "pose": { "left_hip_roll_joint": 0.35 }, "duration_s": 4.0, "sync": "with_speech" } },
-        { "type": "say", "text": "Breathe in, and lift both arms out to the sides, up to shoulder height, like wings.", "motion": { "pose": { "left_hip_roll_joint": 0.35, "left_shoulder_pitch_joint": 0, "left_shoulder_roll_joint": -0.05, "left_elbow_yaw_joint": 0, "right_shoulder_pitch_joint": 0, "right_shoulder_roll_joint": 0.05, "right_elbow_yaw_joint": 0 }, "duration_s": 5.0, "sync": "with_speech" } },
-        { "type": "say", "text": "Turn your head, and look out over your right hand.", "motion": { "pose": "warrior_p_right", "duration_s": 3.5, "sync": "with_speech" } },
-        { "type": "hold", "seconds": 9, "text": "Strong arms, soft shoulders, tall spine. Three breaths." },
-        { "type": "say", "text": "Look back to the front, lower your arms, and bring your knee back to centre.", "motion": { "pose": "seated_tall", "duration_s": 6.0, "sync": "with_speech" } },
-        { "type": "say", "text": "Other side. Open your left knee out a little.", "motion": { "pose": { "right_hip_roll_joint": -0.35 }, "duration_s": 4.0, "sync": "with_speech" } },
-        { "type": "say", "text": "Breathe in, arms out like wings, and look out over your left hand.", "motion": { "pose": "warrior_p_left", "duration_s": 6.0, "sync": "with_speech" } },
-        { "type": "hold", "seconds": 9, "text": "Breathe in, and breathe out. You're doing beautifully." },
-        { "type": "say", "text": "And look to the front, float your arms down, and bring the knee back.", "motion": { "pose": "seated_tall", "duration_s": 6.0, "sync": "with_speech" } }
-      ]
-    },
-
-    {
-      "id": "B6_relaxation", "type": "adaptive", "exercise": "Guided relaxation",
-      "music_volume": 0.35, "gestures_allowed": false,
-      "steps": [
-        { "type": "say", "text": "Now let's rest. Let your hands lie in your lap. You may close your eyes, or let them look softly down.", "motion": { "pose": "rest_eyes_down", "duration_s": 5.0, "sync": "with_speech" } },
-        { "type": "say", "text": "Feel your feet on the floor, and the chair holding you up. There is nothing you need to do right now." },
-        { "type": "prompt", "text": "Gently notice, and if you like, tell me: something you can hear right now.", "move_on": "Lovely." },
-        { "type": "prompt", "text": "Something you can feel, perhaps your hands, or your feet on the floor.", "move_on": "That's alright." },
-        { "type": "prompt", "text": "And one thing you are grateful for today.", "move_on": "That's okay." },
-        { "type": "say", "text": "Take one more slow breath in, and a long breath out." },
-        { "type": "say", "text": "When you're ready, open your eyes, and sit up tall again.", "motion": { "pose": "seated_tall", "duration_s": 5.0, "sync": "with_speech" } }
-      ]
-    },
-
-    {
-      "id": "CP3", "type": "adaptive", "raise_pending_flags_first": true,
-      "steps": [
-        { "type": "checkpoint", "text": "How does everyone feel now, compared to when we started?", "field": "change,sentiment", "motion": { "pose": "listen" } }
-      ]
-    },
-
-    {
-      "id": "S9_interview", "type": "adaptive", "music_volume": 0.08,
-      "steps": [
-        { "type": "rate", "text": "From one to five, how much did you enjoy the session?", "field": "enjoy_1_5" },
-        { "type": "ask", "text": "What did you like most?", "field": "liked_most" },
-        { "type": "rate", "text": "From one to five, how easy was it to follow my movements?", "field": "followability_1_5" },
-        { "type": "ask", "text": "Did it help that I was sitting in a chair and doing the poses with you, rather than just telling you what to do?", "field": "seated_demo_value" },
-        { "type": "ask", "text": "How did it feel to have a robot of my size leading your yoga? Did you feel comfortable with me here?", "field": "size_comfort" },
-        { "type": "ask", "text": "How was my voice to listen to?", "field": "voice" },
-        { "type": "ask", "text": "Could you see doing this at home with me leading, on your own, or together with a loved one or carer?", "caregiver_text": "Could you see using me at home with the person you care for, me leading a gentle session for the two of you as part of your caring routine?", "field": "home_use" },
-        { "type": "ask", "text": "If you could change one thing about me or the session, what would it be?", "caregiver_text": "If you could change one thing about me or the session, to make me more useful in the care you give at home, what would it be?", "field": "change_one_thing" }
-      ]
-    },
-
-    {
-      "id": "S10_close", "type": "static",
-      "steps": [
-        { "type": "say", "text": "Thank you all so much. It was a joy to practise with you today.", "motion": { "pose": "open_palms", "duration_s": 2.5 } },
-        { "type": "say", "text": "Please take your time getting up, and go gently. Namaste.", "motion": { "pose": "namaste_bow", "duration_s": 4.0, "sync": "with_speech", "hold_s": 2.0 } },
-        { "type": "return", "motion": { "pose": "seated_tall", "duration_s": 4.0 }, "action_after": "stop_music" }
-      ]
+     "type": "wait_for_cue",
+     "motion": {
+      "pose": "seated_tall",
+      "duration_s": 3.0
+     }
     }
+   ]
+  },
+  {
+   "id": "S1_icebreaker",
+   "type": "adaptive",
+   "gestures_allowed": true,
+   "steps": [
+    {
+     "type": "say",
+     "text": "Hello everyone! My name is Booster. I'm a small robot, and today I'll be your chair yoga guide.",
+     "motion": {
+      "gesture": "small_wave"
+     }
+    },
+    {
+     "type": "say",
+     "text": "As you can see, I've got my own little chair too. I'll stay seated right here, and do every movement together with you. Watch my lights: blue means breathe in, and warm white means breathe out.",
+     "motion": {
+      "pose": "open_palms",
+      "duration_s": 2.5
+     }
+    },
+    {
+     "type": "ask",
+     "text": "So, who do we have in the room today? Names, and one word for how you're feeling.",
+     "field": "group_mood",
+     "motion": {
+      "pose": "listen"
+     }
+    },
+    {
+     "type": "ask",
+     "text": "Is this session with caregivers, or with the people receiving care? Or a bit of both? Everyone can chime in.",
+     "field": "declared_audience",
+     "announce_back": true,
+     "motion": {
+      "pose": "listen"
+     }
+    },
+    {
+     "type": "riff",
+     "topic": "a light, kind remark about being a small robot who finally gets to sit down at work",
+     "max_sentences": 2,
+     "limits": "jokes only about the robot or objects, never about a person, memory, age, or health"
+    },
+    {
+     "type": "ask",
+     "text": "Would you all prefer Gospel, Jazz, or Oldies in the background?",
+     "field": "music_choice",
+     "action_after": "start_music",
+     "motion": {
+      "pose": "listen"
+     }
+    }
+   ]
+  },
+  {
+   "id": "S2_posture_setup",
+   "type": "adaptive",
+   "exercise": "Finding our seat",
+   "steps": [
+    {
+     "type": "ask",
+     "text": "Who is leading the group today, and how many of you are practising with me?",
+     "field": "facilitator_name,group_size",
+     "motion": {
+      "pose": "listen"
+     }
+    },
+    {
+     "type": "say",
+     "text": "Let's find a good seat together. Watch how I sit.",
+     "motion": {
+      "pose": "seated_tall",
+      "duration_s": 2.0
+     }
+    },
+    {
+     "type": "say",
+     "text": "Scoot forward a little, so your back is away from the chair. Just like me, I've left a little space behind my back."
+    },
+    {
+     "type": "say",
+     "text": "Place both feet flat on the floor, about hip width apart, with your knees right above your ankles."
+    },
+    {
+     "type": "say",
+     "text": "Rest your hands on your thighs. Sit up tall, as if a string is gently lifting the top of your head.",
+     "motion": {
+      "pose": "hands_on_thighs",
+      "duration_s": 2.0
+     }
+    },
+    {
+     "type": "say",
+     "text": "Let your shoulders drop away from your ears. This is our home position, and we'll come back to it after every movement."
+    },
+    {
+     "type": "say",
+     "text": "I'm facing you, so I'll move like a mirror. When I say your right, just follow me on the same side as you see it."
+    },
+    {
+     "type": "say",
+     "text": "Only move as far as feels comfortable. Smaller is perfectly fine, and you can rest whenever you like. If you ever want me to stop, just say: {name_spoken}, stop.",
+     "motion": {
+      "pose": "open_palms",
+      "duration_s": 2.0
+     }
+    },
+    {
+     "type": "ask",
+     "text": "Is everyone sitting comfortably, and ready to begin?",
+     "field": "comfort,readiness,reason",
+     "motion": {
+      "pose": "listen"
+     }
+    }
+   ]
+  },
+  {
+   "id": "B1_mountain_breath",
+   "type": "static",
+   "exercise": "1. Seated Mountain with Breath and Arm Sweep",
+   "pre_block_still_s": 2.0,
+   "gestures_allowed": false,
+   "steps": [
+    {
+     "type": "say",
+     "text": "Our first pose is seated mountain. Feet grounded, spine tall, hands on your thighs.",
+     "motion": {
+      "pose": "seated_tall",
+      "duration_s": 2.0
+     }
+    },
+    {
+     "type": "say",
+     "text": "As you breathe in through your nose, sweep your arms up, as high as feels good.",
+     "motion": {
+      "pose": "arms_overhead",
+      "duration_s": 4.0,
+      "sync": "with_speech"
+     },
+     "light": "inhale"
+    },
+    {
+     "type": "say",
+     "text": "And breathe out slowly, floating your arms back down to your thighs.",
+     "motion": {
+      "pose": "hands_on_thighs",
+      "duration_s": 6.0,
+      "sync": "with_speech"
+     },
+     "light": "exhale"
+    },
+    {
+     "type": "say",
+     "text": "Again. Breathe in, two, three, four.",
+     "motion": {
+      "pose": "arms_overhead",
+      "duration_s": 4.0,
+      "sync": "with_speech"
+     },
+     "light": "inhale"
+    },
+    {
+     "type": "say",
+     "text": "And breathe out, two, three, four, five, six.",
+     "motion": {
+      "pose": "hands_on_thighs",
+      "duration_s": 6.0,
+      "sync": "with_speech"
+     },
+     "light": "exhale"
+    },
+    {
+     "type": "say",
+     "text": "One more time. Breathe in, reaching up, keeping your bottom heavy on the chair.",
+     "motion": {
+      "pose": "arms_overhead",
+      "duration_s": 4.0,
+      "sync": "with_speech"
+     },
+     "light": "inhale"
+    },
+    {
+     "type": "say",
+     "text": "And breathe out, all the way down. Lovely.",
+     "motion": {
+      "pose": "hands_on_thighs",
+      "duration_s": 6.0,
+      "sync": "with_speech"
+     },
+     "light": "exhale"
+    },
+    {
+     "type": "say",
+     "text": "Now, keeping your shoulders still, slowly turn your head to look over your right shoulder.",
+     "motion": {
+      "pose": "neck_p_right",
+      "duration_s": 3.0,
+      "sync": "with_speech"
+     }
+    },
+    {
+     "type": "hold",
+     "seconds": 3,
+     "text": "Breathe here.",
+     "light": "hold"
+    },
+    {
+     "type": "say",
+     "text": "Back to the centre, and now look over your left shoulder.",
+     "motion": {
+      "pose": "neck_p_left",
+      "duration_s": 5.0,
+      "sync": "with_speech"
+     }
+    },
+    {
+     "type": "hold",
+     "seconds": 3,
+     "text": "Breathe here.",
+     "light": "hold"
+    },
+    {
+     "type": "say",
+     "text": "And back to the centre.",
+     "motion": {
+      "pose": "seated_tall",
+      "duration_s": 3.0,
+      "sync": "with_speech"
+     }
+    }
+   ]
+  },
+  {
+   "id": "B2_cat_cow",
+   "type": "static",
+   "exercise": "2. Seated Cat-Cow",
+   "pre_block_still_s": 1.5,
+   "gestures_allowed": false,
+   "steps": [
+    {
+     "type": "say",
+     "text": "Next is seated cat and cow, to warm up the spine. Place your hands on your knees.",
+     "motion": {
+      "pose": "hands_on_thighs",
+      "duration_s": 2.0
+     }
+    },
+    {
+     "type": "say",
+     "text": "Breathe in, and gently lift your chest forward. Draw your shoulders back, and let your eyes look slightly up. This is cow.",
+     "motion": {
+      "pose": "cow",
+      "duration_s": 5.0,
+      "sync": "with_speech"
+     },
+     "light": "inhale"
+    },
+    {
+     "type": "say",
+     "text": "Breathe out, round your back like a cat, and let your chin drop towards your chest. Your arms can reach forward, like hugging a big ball.",
+     "motion": {
+      "pose": "cat",
+      "duration_s": 6.0,
+      "sync": "with_speech"
+     },
+     "light": "exhale"
+    },
+    {
+     "type": "say",
+     "text": "Breathe in, chest forward, cow.",
+     "motion": {
+      "pose": "cow",
+      "duration_s": 4.5,
+      "sync": "with_speech"
+     },
+     "light": "inhale"
+    },
+    {
+     "type": "say",
+     "text": "Breathe out, round the back, cat.",
+     "motion": {
+      "pose": "cat",
+      "duration_s": 5.5,
+      "sync": "with_speech"
+     },
+     "light": "exhale"
+    },
+    {
+     "type": "say",
+     "text": "Once more. Breathe in, cow.",
+     "motion": {
+      "pose": "cow",
+      "duration_s": 4.5,
+      "sync": "with_speech"
+     },
+     "light": "inhale"
+    },
+    {
+     "type": "say",
+     "text": "Breathe out, cat.",
+     "motion": {
+      "pose": "cat",
+      "duration_s": 5.5,
+      "sync": "with_speech"
+     },
+     "light": "exhale"
+    },
+    {
+     "type": "say",
+     "text": "And come back to sitting tall, hands resting on your thighs.",
+     "motion": {
+      "pose": "seated_tall",
+      "duration_s": 4.0,
+      "sync": "with_speech"
+     }
+    }
+   ]
+  },
+  {
+   "id": "CP1",
+   "type": "adaptive",
+   "raise_pending_flags_first": true,
+   "steps": [
+    {
+     "type": "checkpoint",
+     "text": "How did that breathing and cat and cow feel, easy to follow, or a little tricky?",
+     "field": "cp1_sentiment,reason,issue",
+     "motion": {
+      "pose": "listen"
+     }
+    },
+    {
+     "type": "checkpoint",
+     "text": "And could everyone see my movements clearly from where you're sitting?",
+     "field": "cp1_visibility",
+     "motion": {
+      "pose": "listen"
+     }
+    }
+   ]
+  },
+  {
+   "id": "B3_twist",
+   "type": "static",
+   "exercise": "3. Gentle Seated Twist",
+   "pre_block_still_s": 1.5,
+   "gestures_allowed": false,
+   "steps": [
+    {
+     "type": "say",
+     "text": "Now a gentle seated twist. Both feet stay flat, and your knees keep pointing forward.",
+     "motion": {
+      "pose": "seated_tall",
+      "duration_s": 2.0
+     }
+    },
+    {
+     "type": "say",
+     "text": "Breathe in and sit tall. As you breathe out, place your left hand on your right knee, and slowly turn your chest and head towards your right.",
+     "motion": {
+      "pose": "twist_p_right",
+      "duration_s": 6.0,
+      "sync": "with_speech"
+     },
+     "light": "inhale"
+    },
+    {
+     "type": "say",
+     "text": "Your other hand can rest beside you, on the chair. Keep the twist small and easy."
+    },
+    {
+     "type": "hold",
+     "seconds": 9,
+     "text": "Stay here for three slow breaths. Grow tall as you breathe in.",
+     "light": "inhale"
+    },
+    {
+     "type": "say",
+     "text": "Breathe in, and slowly come back to the centre.",
+     "motion": {
+      "pose": "seated_tall",
+      "duration_s": 4.5,
+      "sync": "with_speech"
+     },
+     "light": "inhale"
+    },
+    {
+     "type": "say",
+     "text": "Now the other side. Right hand on your left knee, and as you breathe out, turn towards your left.",
+     "motion": {
+      "pose": "twist_p_left",
+      "duration_s": 6.0,
+      "sync": "with_speech"
+     },
+     "light": "exhale"
+    },
+    {
+     "type": "hold",
+     "seconds": 9,
+     "text": "Three slow breaths here.",
+     "light": "hold"
+    },
+    {
+     "type": "say",
+     "text": "And slowly unwind back to the centre.",
+     "motion": {
+      "pose": "seated_tall",
+      "duration_s": 4.5,
+      "sync": "with_speech"
+     }
+    }
+   ]
+  },
+  {
+   "id": "B4_legs",
+   "type": "static",
+   "exercise": "4. Seated March and Leg Extension",
+   "pre_block_still_s": 1.5,
+   "gestures_allowed": false,
+   "steps": [
+    {
+     "type": "say",
+     "text": "Let's wake up the legs. Rest your hands on your thighs, or hold the sides of your chair if that feels steadier, and sit tall.",
+     "motion": {
+      "pose": "hold_seat",
+      "duration_s": 3.0,
+      "sync": "with_speech"
+     }
+    },
+    {
+     "type": "say",
+     "text": "Gently lift your right knee a little, just a few inches.",
+     "motion": {
+      "pose": "march_p_right",
+      "duration_s": 3.0,
+      "sync": "with_speech"
+     }
+    },
+    {
+     "type": "say",
+     "text": "And set it down.",
+     "motion": {
+      "pose": "hold_seat",
+      "duration_s": 2.5,
+      "sync": "with_speech"
+     }
+    },
+    {
+     "type": "say",
+     "text": "Now lift your left knee.",
+     "motion": {
+      "pose": "march_p_left",
+      "duration_s": 3.0,
+      "sync": "with_speech"
+     }
+    },
+    {
+     "type": "say",
+     "text": "And down.",
+     "motion": {
+      "pose": "hold_seat",
+      "duration_s": 2.5,
+      "sync": "with_speech"
+     }
+    },
+    {
+     "type": "say",
+     "text": "Right again.",
+     "motion": {
+      "pose": "march_p_right",
+      "duration_s": 3.0,
+      "sync": "with_speech"
+     }
+    },
+    {
+     "type": "say",
+     "text": "Down.",
+     "motion": {
+      "pose": "hold_seat",
+      "duration_s": 2.5,
+      "sync": "with_speech"
+     }
+    },
+    {
+     "type": "say",
+     "text": "Left.",
+     "motion": {
+      "pose": "march_p_left",
+      "duration_s": 3.0,
+      "sync": "with_speech"
+     }
+    },
+    {
+     "type": "say",
+     "text": "And down. Nice marching.",
+     "motion": {
+      "pose": "hold_seat",
+      "duration_s": 2.5,
+      "sync": "with_speech"
+     }
+    },
+    {
+     "type": "say",
+     "text": "Now slowly straighten your right leg out in front of you, only as far as is comfortable, and point your toes up.",
+     "motion": {
+      "pose": "extend_p_right",
+      "duration_s": 5.0,
+      "sync": "with_speech"
+     }
+    },
+    {
+     "type": "hold",
+     "seconds": 4,
+     "text": "Feel the front of your thigh working.",
+     "light": "hold"
+    },
+    {
+     "type": "say",
+     "text": "And slowly bend the knee, and place the foot back down.",
+     "motion": {
+      "pose": "hold_seat",
+      "duration_s": 5.0,
+      "sync": "with_speech"
+     }
+    },
+    {
+     "type": "say",
+     "text": "Now the left leg. Straighten it out, toes up.",
+     "motion": {
+      "pose": "extend_p_left",
+      "duration_s": 5.0,
+      "sync": "with_speech"
+     }
+    },
+    {
+     "type": "hold",
+     "seconds": 4,
+     "text": "Breathe.",
+     "light": "hold"
+    },
+    {
+     "type": "say",
+     "text": "And bring it back down. Hands back on your thighs.",
+     "motion": {
+      "pose": "seated_tall",
+      "duration_s": 5.0,
+      "sync": "with_speech"
+     }
+    }
+   ]
+  },
+  {
+   "id": "CP2",
+   "type": "adaptive",
+   "raise_pending_flags_first": true,
+   "steps": [
+    {
+     "type": "checkpoint",
+     "text": "How was that pace for everyone, too slow, just right, or too fast?",
+     "field": "pace",
+     "action_after": "set_speed_scale_from_pace",
+     "motion": {
+      "pose": "listen"
+     }
+    },
+    {
+     "type": "checkpoint",
+     "text": "And did anything feel uncomfortable for anyone, in your back, knees, or anywhere else?",
+     "field": "discomfort,reason",
+     "motion": {
+      "pose": "listen"
+     }
+    }
+   ]
+  },
+  {
+   "id": "B5_warrior2",
+   "type": "static",
+   "exercise": "5. Seated Warrior Two",
+   "pre_block_still_s": 1.5,
+   "gestures_allowed": false,
+   "steps": [
+    {
+     "type": "say",
+     "text": "Our last pose is seated warrior two. Let's feel strong.",
+     "motion": {
+      "pose": "seated_tall",
+      "duration_s": 2.0
+     }
+    },
+    {
+     "type": "say",
+     "text": "Let your right knee open out to the side a little, keeping your foot flat on the floor.",
+     "motion": {
+      "pose": {
+       "left_hip_roll_joint": 0.35
+      },
+      "duration_s": 4.0,
+      "sync": "with_speech"
+     }
+    },
+    {
+     "type": "say",
+     "text": "Breathe in, and lift both arms out to the sides, up to shoulder height, like wings.",
+     "motion": {
+      "pose": {
+       "left_hip_roll_joint": 0.35,
+       "left_shoulder_pitch_joint": 0,
+       "left_shoulder_roll_joint": -0.05,
+       "left_elbow_yaw_joint": 0,
+       "right_shoulder_pitch_joint": 0,
+       "right_shoulder_roll_joint": 0.05,
+       "right_elbow_yaw_joint": 0
+      },
+      "duration_s": 5.0,
+      "sync": "with_speech"
+     },
+     "light": "inhale"
+    },
+    {
+     "type": "say",
+     "text": "Turn your head, and look out over your right hand.",
+     "motion": {
+      "pose": "warrior_p_right",
+      "duration_s": 3.5,
+      "sync": "with_speech"
+     }
+    },
+    {
+     "type": "hold",
+     "seconds": 9,
+     "text": "Strong arms, soft shoulders, tall spine. Three breaths.",
+     "light": "hold"
+    },
+    {
+     "type": "say",
+     "text": "Look back to the front, lower your arms, and bring your knee back to centre.",
+     "motion": {
+      "pose": "seated_tall",
+      "duration_s": 6.0,
+      "sync": "with_speech"
+     }
+    },
+    {
+     "type": "say",
+     "text": "Other side. Open your left knee out a little.",
+     "motion": {
+      "pose": {
+       "right_hip_roll_joint": -0.35
+      },
+      "duration_s": 4.0,
+      "sync": "with_speech"
+     }
+    },
+    {
+     "type": "say",
+     "text": "Breathe in, arms out like wings, and look out over your left hand.",
+     "motion": {
+      "pose": "warrior_p_left",
+      "duration_s": 6.0,
+      "sync": "with_speech"
+     },
+     "light": "inhale"
+    },
+    {
+     "type": "hold",
+     "seconds": 9,
+     "text": "Breathe in, and breathe out. You're doing beautifully.",
+     "light": "inhale"
+    },
+    {
+     "type": "say",
+     "text": "And look to the front, float your arms down, and bring the knee back.",
+     "motion": {
+      "pose": "seated_tall",
+      "duration_s": 6.0,
+      "sync": "with_speech"
+     }
+    }
+   ]
+  },
+  {
+   "id": "B6_relaxation",
+   "type": "adaptive",
+   "exercise": "Guided relaxation",
+   "music_volume": 0.35,
+   "gestures_allowed": false,
+   "steps": [
+    {
+     "type": "say",
+     "text": "Now let's rest. Let your hands lie in your lap. You may close your eyes, or let them look softly down.",
+     "motion": {
+      "pose": "rest_eyes_down",
+      "duration_s": 5.0,
+      "sync": "with_speech"
+     }
+    },
+    {
+     "type": "say",
+     "text": "Feel your feet on the floor, and the chair holding you up. There is nothing you need to do right now."
+    },
+    {
+     "type": "prompt",
+     "text": "Gently notice, and if you like, tell me: something you can hear right now.",
+     "move_on": "Lovely."
+    },
+    {
+     "type": "prompt",
+     "text": "Something you can feel, perhaps your hands, or your feet on the floor.",
+     "move_on": "That's alright."
+    },
+    {
+     "type": "prompt",
+     "text": "And one thing you are grateful for today.",
+     "move_on": "That's okay."
+    },
+    {
+     "type": "say",
+     "text": "Take one more slow breath in, and a long breath out."
+    },
+    {
+     "type": "say",
+     "text": "When you're ready, open your eyes, and sit up tall again.",
+     "motion": {
+      "pose": "seated_tall",
+      "duration_s": 5.0,
+      "sync": "with_speech"
+     }
+    }
+   ],
+   "light": "relax"
+  },
+  {
+   "id": "CP3",
+   "type": "adaptive",
+   "raise_pending_flags_first": true,
+   "steps": [
+    {
+     "type": "checkpoint",
+     "text": "How does everyone feel now, compared to when we started?",
+     "field": "change,sentiment",
+     "motion": {
+      "pose": "listen"
+     }
+    }
+   ]
+  },
+  {
+   "id": "S9_interview",
+   "type": "adaptive",
+   "music_volume": 0.08,
+   "steps": [
+    {
+     "type": "rate",
+     "text": "From one to five, how much did you enjoy the session?",
+     "field": "enjoy_1_5"
+    },
+    {
+     "type": "ask",
+     "text": "What did you like most?",
+     "field": "liked_most"
+    },
+    {
+     "type": "rate",
+     "text": "From one to five, how easy was it to follow my movements?",
+     "field": "followability_1_5"
+    },
+    {
+     "type": "ask",
+     "text": "Did it help that I was sitting in a chair and doing the poses with you, rather than just telling you what to do?",
+     "field": "seated_demo_value"
+    },
+    {
+     "type": "ask",
+     "text": "How did it feel to have a robot of my size leading your yoga? Did you feel comfortable with me here?",
+     "field": "size_comfort"
+    },
+    {
+     "type": "ask",
+     "text": "How was my voice to listen to?",
+     "field": "voice"
+    },
+    {
+     "type": "ask",
+     "text": "Could you see doing this at home with me leading, on your own, or together with a loved one or carer?",
+     "caregiver_text": "Could you see using me at home with the person you care for, me leading a gentle session for the two of you as part of your caring routine?",
+     "field": "home_use"
+    },
+    {
+     "type": "ask",
+     "text": "If you could change one thing about me or the session, what would it be?",
+     "caregiver_text": "If you could change one thing about me or the session, to make me more useful in the care you give at home, what would it be?",
+     "field": "change_one_thing"
+    }
+   ]
+  },
+  {
+   "id": "S10_close",
+   "type": "static",
+   "steps": [
+    {
+     "type": "say",
+     "text": "Thank you all so much. It was a joy to practise with you today.",
+     "motion": {
+      "pose": "open_palms",
+      "duration_s": 2.5
+     }
+    },
+    {
+     "type": "say",
+     "text": "Please take your time getting up, and go gently. Namaste.",
+     "motion": {
+      "pose": "namaste_bow",
+      "duration_s": 4.0,
+      "sync": "with_speech",
+      "hold_s": 2.0
+     }
+    },
+    {
+     "type": "return",
+     "motion": {
+      "pose": "seated_tall",
+      "duration_s": 4.0
+     },
+     "action_after": "stop_music"
+    }
+   ]
+  }
+ ],
+ "lights": {
+  "_note": "K1 five RGB LEDs via boosteros K1.light_manager.set_color. Gentle colours only, no flashing.",
+  "idle": [
+   40,
+   40,
+   60
+  ],
+  "speaking": [
+   255,
+   235,
+   200
+  ],
+  "listening": [
+   60,
+   200,
+   120
+  ],
+  "inhale": [
+   90,
+   160,
+   255
+  ],
+  "exhale": [
+   255,
+   200,
+   150
+  ],
+  "hold": [
+   150,
+   150,
+   255
+  ],
+  "stop": [
+   255,
+   150,
+   0
+  ],
+  "relax": [
+   40,
+   60,
+   140
   ]
+ }
 }
