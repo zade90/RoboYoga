@@ -13,6 +13,7 @@ CARE velocity caps.
 from __future__ import annotations
 
 import argparse
+import bisect
 import json
 import re
 import sys
@@ -165,12 +166,10 @@ class Timeline:
             self.t += 3
 
     def target(self, t):
-        seg = None
-        for s in self.segs:
-            if s[0] <= t:
-                seg = s
-            else:
-                break
+        if not hasattr(self, "_starts"):
+            self._starts = [s[0] for s in self.segs]
+        i = bisect.bisect_right(self._starts, t) - 1
+        seg = self.segs[i] if i >= 0 else None
         if seg is None:
             return dict(BASE)
         t0, d, a, b = seg
@@ -359,18 +358,24 @@ def run_viewer(tl, t_start, speed):
         v.cam.type = mujoco.mjtCamera.mjCAMERA_FIXED
         v.cam.fixedcamid = sim.m.camera("three_quarter").id
         wall0, t0 = time.time(), t
+        frame = 1 / 30
         while v.is_running() and t < tl.total:
-            target_t = t0 + (time.time() - wall0) * speed
-            while t < target_t:
-                sim.set_target(tl.target(t))
-                sim.step()
-                t += dt
+            f0 = time.time()
+            target_t = t0 + (f0 - wall0) * speed
+            budget = min(target_t, t + frame * speed)   # never more than one frame of sim per repaint
+            with v.lock():
+                while t < budget:
+                    sim.set_target(tl.target(t))
+                    sim.step()
+                    t += dt
+            if target_t - t > 0.5:                      # machine too slow: slow down, don't freeze
+                wall0, t0 = time.time(), t
+            v.sync()
             cap = tl.caption(t)
             if cap and cap != last_cap:
-                print(f"[{int(t//60)}:{int(t%60):02d}] {tl.section_at(t)[1]}: {cap}")
+                print(f"[{int(t//60)}:{int(t%60):02d}] {tl.section_at(t)[1]}: {cap}", flush=True)
                 last_cap = cap
-            v.sync()
-            time.sleep(0.005)
+            time.sleep(max(0.0, frame - (time.time() - f0)))
 
 
 def main():
